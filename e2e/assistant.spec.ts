@@ -1,13 +1,5 @@
 import { expect, test } from '@playwright/test'
 
-// Same promo-popup guard as smoke.spec.ts: the popup auto-opens ~1.2s after
-// mount and would intercept clicks on the assistant button.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    sessionStorage.setItem('ts_promo_closed', 'true')
-  })
-})
-
 test.describe('shopping assistant smoke', () => {
   test('widget button opens the chat panel', async ({ page }) => {
     await page.goto('/')

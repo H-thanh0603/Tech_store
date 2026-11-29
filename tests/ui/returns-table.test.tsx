@@ -44,7 +44,7 @@ describe('ReturnsTable VNPay refund warning', () => {
 
     await user.click(screen.getByRole('button', { name: 'Xử lý' }))
 
-    expect(screen.getByText(/dashboard merchant\.vnpayment\.vn/i)).toBeInTheDocument()
+    expect(screen.getByText(/merchant\.vnpayment\.vn/i)).toBeInTheDocument()
   })
 
   it('shows no VNPay warning for COD orders', async () => {

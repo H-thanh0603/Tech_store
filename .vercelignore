@@ -1,0 +1,31 @@
+# Demo assets pending rights and exact-SKU verification.
+/public/product-images/cellphones
+/public/product-images/real
+
+# Local credentials and browser state.
+.env
+.env.*
+!.env.example
+!.env.assistant.example
+.admin-e2e-mfa-secret
+.deploy-secrets.txt
+recovery-codes.txt
+admin-storage-state.json
+admin-dashboard.png
+/.aws
+/.agents
+/.claude
+/.codex
+/.codegraph
+/.freebuff
+/.impeccable
+/.qoder
+/.lighthouse
+/.lighthouseci
+/.vitest
+/supabase/.temp
+/supabase/.branches
+*.tsbuildinfo
+test-results
+playwright-diagnostics
+playwright-report

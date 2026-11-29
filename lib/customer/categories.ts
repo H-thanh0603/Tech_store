@@ -84,6 +84,7 @@ export const CATEGORY_NAV: CategoryNavItem[] = [
 ]
 
 export const QUICK_LINKS = [
+  { href: '/laptop-finder', label: 'Tìm laptop' },
   { href: '/products', label: 'Toàn bộ catalog' },
   { href: '/wishlist', label: 'Wishlist' },
   { href: '/compare', label: 'So sánh' },

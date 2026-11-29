@@ -19,7 +19,10 @@ export async function handleVnpayCallback(
   if (!config) {
     return { ok: false, orderCode: null, message: 'VNPay chưa được cấu hình.', ipnResponseCode: '99' }
   }
-  if (!verifyVnpaySignature(searchParams, config.secret, config.previousSecret)) {
+  if (
+    searchParams.vnp_TmnCode !== config.tmnCode ||
+    !verifyVnpaySignature(searchParams, config.secret, config.previousSecret)
+  ) {
     return { ok: false, orderCode: null, message: 'Chữ ký không hợp lệ.', ipnResponseCode: '97' }
   }
 
@@ -40,14 +43,17 @@ export async function handleVnpayCallback(
     }
   }
 
-  const amount = Number(searchParams.vnp_Amount ?? 0)
-  // vnp_PayDate feeds gateway_pay_date so the refund API can send
-  // vnp_TransactionDate without a human copying dates from the dashboard.
+  const amountRaw = searchParams.vnp_Amount ?? ''
+  if (!/^\d{1,12}$/.test(amountRaw) || Number(amountRaw) <= 0) {
+    return { ok: false, orderCode, message: 'Số tiền thanh toán không hợp lệ.', ipnResponseCode: '04' }
+  }
+  const amount = Number(amountRaw)
+  // Preserve the gateway's payment timestamp for reconciliation.
   const payDate = searchParams.vnp_PayDate ?? ''
   const { data, error } = await getSupabaseAdminClient().rpc('order_mark_paid_by_gateway', {
     p_order_code: orderCode,
     p_vnp_transaction_no: searchParams.vnp_TransactionNo ?? '',
-    p_vnp_amount: Number.isFinite(amount) ? amount : 0,
+    p_vnp_amount: amount,
     p_vnp_pay_date: /^[0-9]{14}$/.test(payDate) ? payDate : null,
   })
   if (error) {

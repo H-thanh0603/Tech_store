@@ -17,6 +17,7 @@ import type { ActionState } from '@/lib/commerce/types'
 type VariantSelectorProps = {
   variants: ProductVariantData[]
   productName?: string
+  initialVariantId?: string
   showStickyBar?: boolean
 }
 
@@ -25,11 +26,12 @@ const INITIAL_STATE: ActionState = { ok: true }
 export function VariantSelector({
   variants,
   productName = 'Sản phẩm',
+  initialVariantId,
   showStickyBar = true,
 }: VariantSelectorProps) {
   const formId = useId()
   const { toast } = useOptionalToast()
-  const [selectedId, setSelectedId] = useState<string | undefined>(variants[0]?.id)
+  const [selectedId, setSelectedId] = useState(initialVariantId ?? variants[0]?.id)
   const [qty, setQty] = useState(1)
   const [state, formAction, isPending] = useActionState(async (prev: ActionState, formData: FormData) => {
     const result = await addToCart(prev, formData)

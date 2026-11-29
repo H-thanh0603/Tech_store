@@ -135,6 +135,8 @@ export function NeedSelectorSection({ section }: SectionProps) {
           title={section.title ?? 'Chọn nhu cầu, chúng tôi gợi ý thiết bị'}
           description={section.subtitle ?? undefined}
           titleId="need-heading"
+          actionHref="/laptop-finder"
+          actionLabel="Tìm laptop theo ngân sách"
         />
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {needs.map((need, index) => (

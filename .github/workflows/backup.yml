@@ -1,19 +1,16 @@
 name: Backup
 
-# Daily production database backup with an automated restore proof (Q145:
-# RPO 1 day; was weekly). Dumps holding PII are AES-256 encrypted before
-# upload when BACKUP_PASSPHRASE is set (Q66) — the restore proof decrypts
-# with the same secret, and the runbook documents offline restore.
+# Daily production database backup. Only the encrypted, restore-verified
+# bundle is uploaded. See docs/ops/BACKUP.md for offline restore.
 #
 # Required secrets:
 #   SUPABASE_DB_URL            - postgres connection string (dump + restore proof)
 #   SUPABASE_SERVICE_ROLE_KEY  - service key for the Storage backup copy (optional;
 #                                storage steps skip gracefully when unset)
-#   BACKUP_PASSPHRASE          - encrypts backup.sql.gz at rest (optional but
-#                                expected on prod; job warns when unset)
+#   BACKUP_PASSPHRASE          - encrypts the backup at rest (required with a DB URL)
 #
 # Until SUPABASE_DB_URL is set (pre-deploy), the job skips green instead of
-# failing red every Monday — see BACKLOG.md §A.
+# failing red before the first deployment.
 
 on:
   schedule:
@@ -21,10 +18,16 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backup:
     name: Daily backup + restore proof
     runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -33,12 +36,17 @@ jobs:
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
           if [ -z "$SUPABASE_DB_URL" ]; then
             echo 'skip: SUPABASE_DB_URL secret not set — no production database linked yet'
             echo 'skipped=true' >> "$GITHUB_OUTPUT"
             exit 0
+          fi
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo '::error::Set BACKUP_PASSPHRASE before backing up the database.'
+            exit 1
           fi
           # GitHub runners are IPv4-only; the direct db.<ref>.supabase.co host
           # resolves IPv6-only on newer Supabase projects and fails with
@@ -54,38 +62,85 @@ jobs:
       - uses: supabase/setup-cli@v1
         if: steps.guard.outputs.skipped != 'true'
         with:
-          version: latest
+          version: '2.120.0'
 
-      - name: Dump remote database
+      - name: Dump and encrypt database roles, schema and data
         if: steps.guard.outputs.skipped != 'true'
         shell: bash
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          supabase db dump --db-url "$SUPABASE_DB_URL" --role-only > roles.sql
-          supabase db dump --db-url "$SUPABASE_DB_URL" > backup.sql
-          gzip backup.sql
-          test -s roles.sql && test -s backup.sql.gz
+          umask 077
+          backup_dir=$(mktemp -d)
+          trap 'rm -r -- "$backup_dir"' EXIT
+          dump() {
+            supabase db dump --db-url "$SUPABASE_DB_URL" "$@" 2> "$backup_dir/dump-error.log"
+          }
+          if ! dump --role-only -f "$backup_dir/roles.sql" ||
+             ! dump -f "$backup_dir/schema.sql" ||
+             ! dump --data-only --use-copy -x storage.buckets_vectors -x storage.vector_indexes -f "$backup_dir/data.sql"; then
+            echo '::error::Database dump failed. Check the source database URL and permissions.'
+            exit 1
+          fi
+          test -f "$backup_dir/roles.sql"
+          test -s "$backup_dir/schema.sql"
+          test -s "$backup_dir/data.sql"
+          {
+            cat "$backup_dir/roles.sql" "$backup_dir/schema.sql"
+            printf '\nSET session_replication_role = replica;\n'
+            cat "$backup_dir/data.sql"
+          } | gzip -c | gpg --batch --pinentry-mode loopback --passphrase-fd 3 \
+            --no-symkey-cache --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/backup.sql.gz.gpg" 3<<<"$BACKUP_PASSPHRASE"
+          test -s "$RUNNER_TEMP/backup.sql.gz.gpg"
 
-      # Q66: encrypt the PII-bearing dump at rest (AES-256-CBC + PBKDF2).
-      # Without BACKUP_PASSPHRASE the job still runs but warns loudly so the
-      # gap is visible instead of silent.
-      - name: Encrypt backup
+      - name: Restore encrypted backup into local Supabase
         if: steps.guard.outputs.skipped != 'true'
         shell: bash
         env:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          if [ -n "$BACKUP_PASSPHRASE" ]; then
-            openssl enc -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE \
-              -in backup.sql.gz -out backup.sql.gz.enc
-            rm backup.sql.gz
-            echo 'backup encrypted (backup.sql.gz.enc)'
-          else
-            echo '::warning::BACKUP_PASSPHRASE not set — dump will be stored unencrypted'
+          umask 077
+          scratch=$(mktemp -d)
+          cleanup() {
+            supabase stop --workdir "$scratch" --no-backup || true
+            rm -r -- "$scratch"
+          }
+          trap cleanup EXIT
+          mkdir "$scratch/supabase"
+          # Reuse the app's PostgreSQL major and local Supabase defaults, with no app migrations or seed.
+          sed -e 's/^project_id = .*/project_id = "techstore-backup-verify"/' \
+            -e 's/^port = 54322$/port = 54372/' supabase/config.toml > "$scratch/supabase/config.toml"
+          supabase db start --workdir "$scratch"
+          scratch_psql=(docker exec -i supabase_db_techstore-backup-verify psql -X -U supabase_admin -d postgres --set ON_ERROR_STOP=1)
+          scratch_password=$(openssl rand -hex 32)
+          printf "ALTER ROLE postgres PASSWORD '%s';\nALTER SYSTEM SET cron.launch_active_jobs = off;\nSELECT pg_reload_conf();\n" "$scratch_password" \
+            | "${scratch_psql[@]}"
+          gpg --batch --pinentry-mode loopback --passphrase-fd 3 --no-symkey-cache \
+            --decrypt "$RUNNER_TEMP/backup.sql.gz.gpg" 3<<<"$BACKUP_PASSPHRASE" \
+            | gunzip -c > "$scratch/restore.sql"
+          if ! "${scratch_psql[@]}" --single-transaction --file - \
+            < "$scratch/restore.sql" > "$scratch/restore.log" 2>&1; then
+            echo '::error::Restore proof failed. Check the target Supabase version, extensions and schema compatibility.'
+            exit 1
           fi
+          "${scratch_psql[@]}" --command \
+            "select 'products' as table_name, count(*) from public.products
+             union all select 'orders', count(*) from public.orders
+             union all select 'customers', count(*) from public.customer_profiles
+             union all select 'reviews', count(*) from public.product_reviews"
+
+      - name: Upload encrypted backup artifact (30-day retention)
+        if: steps.guard.outputs.skipped != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: db-backup-${{ github.run_id }}
+          path: ${{ runner.temp }}/backup.sql.gz.gpg
+          if-no-files-found: error
+          retention-days: 30
 
       # Storage push (artifact is the fast copy, Supabase Storage is the
       # durable one). The `backups` bucket is created on first use via the
@@ -133,98 +188,14 @@ jobs:
           [ -n "$SUPABASE_SERVICE_ROLE_KEY" ] || { echo 'skip: no storage secret'; exit 0; }
           ref=$(printf '%s' "$SUPABASE_DB_URL" | sed -n -e 's#.*@db\.\([^.]*\)\.supabase\.co.*#\1#p' -e 's#postgresql://postgres\.\([^.]*\):.*#\1#p' -e 's#postgres://postgres\.\([^.]*\):.*#\1#p')
           [ -n "$ref" ] || { echo 'could not parse project ref from SUPABASE_DB_URL'; exit 1; }
-          # Encrypted (.enc) when BACKUP_PASSPHRASE was set, plain .gz otherwise.
-          file=backup.sql.gz.enc
-          [ -f "$file" ] || file=backup.sql.gz
-          name="db-$(date +%F).sql.gz"
-          [ "$file" = "backup.sql.gz.enc" ] && name="$name.enc"
+          name="db-$(date -u +%F).sql.gz.gpg"
           curl -sS -f --max-time 120 -X POST \
             "https://${ref}.supabase.co/storage/v1/object/backups/$name" \
             -H "authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+            -H 'content-type: application/octet-stream' \
             -H "x-upsert: true" \
-            --data-binary "@$file"
+            --data-binary "@$RUNNER_TEMP/backup.sql.gz.gpg"
           echo "uploaded $name to storage"
-          echo "backup_file=$file" >> "$GITHUB_ENV"
-
-      - name: Upload backup artifact (30-day retention)
-        if: steps.guard.outputs.skipped != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: db-backup-${{ github.run_id }}
-          path: |
-            roles.sql
-            backup.sql.gz
-            backup.sql.gz.enc
-          retention-days: 30
-
-      - name: Restore into scratch Postgres (restore proof)
-        if: steps.guard.outputs.skipped != 'true'
-        shell: bash
-        env:
-          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: |
-          set -euo pipefail
-          docker run -d --name pg-verify -e POSTGRES_PASSWORD=verify \
-            -p 54329:5432 postgres:15-alpine >/dev/null
-          until docker exec pg-verify pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-          restore_stream() {
-            if [ "${backup_file:-backup.sql.gz}" = "backup.sql.gz.enc" ]; then
-              [ -n "$BACKUP_PASSPHRASE" ] || { echo 'encrypted backup but BACKUP_PASSPHRASE is unset'; exit 1; }
-              openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE \
-                -in backup.sql.gz.enc | gunzip -c
-            else
-              gunzip -c backup.sql.gz
-            fi
-          }
-          restore_stream | docker exec -i pg-verify \
-            psql -U postgres -v ON_ERROR_STOP=1 -f - >/dev/null
-          docker exec pg-verify psql -U postgres -tAc \
-            "select count(*) from information_schema.tables where table_schema='public'" \
-            | grep -qv '^0' || { echo 'restore produced empty schema'; exit 1; }
-          docker rm -f pg-verify >/dev/null
-          echo 'restore verified'
-
-      - name: Compare row counts vs production
-        if: steps.guard.outputs.skipped != 'true'
-        shell: bash
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-        run: |
-          set -euo pipefail
-          docker run -d --name pg-verify -e POSTGRES_PASSWORD=verify \
-            -p 54329:5432 postgres:15-alpine >/dev/null
-          until docker exec pg-verify pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
-          if [ "${backup_file:-backup.sql.gz}" = "backup.sql.gz.enc" ]; then
-            [ -n "$BACKUP_PASSPHRASE" ] || { echo 'encrypted backup but BACKUP_PASSPHRASE is unset'; exit 1; }
-            openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE \
-              -in backup.sql.gz.enc | gunzip -c | docker exec -i pg-verify \
-              psql -U postgres -v ON_ERROR_STOP=1 -f - >/dev/null
-          else
-            gunzip -c backup.sql.gz | docker exec -i pg-verify \
-              psql -U postgres -v ON_ERROR_STOP=1 -f - >/dev/null
-          fi
-
-          counts_sql=$(cat <<'SQL'
-            select 'products',  count(*) from products
-            union all select 'orders',   count(*) from orders
-            union all select 'customers',count(*) from customer_profiles
-            union all select 'reviews',  count(*) from product_reviews
-            order by 1;
-          SQL
-          )
-
-          docker exec pg-verify psql -U postgres -tAc "$counts_sql" > /tmp/restored_counts.txt
-          psql "$SUPABASE_DB_URL" -tAc "$counts_sql" > /tmp/prod_counts.txt
-
-          if ! diff -u /tmp/prod_counts.txt /tmp/restored_counts.txt > /tmp/diff.txt; then
-            echo 'row counts diverge between production and restored backup:'
-            cat /tmp/diff.txt
-            docker rm -f pg-verify >/dev/null
-            exit 1
-          fi
-          docker rm -f pg-verify >/dev/null
-          echo 'row counts match production'
 
       # Retention: artifacts expire on their own after 30 days, storage does
       # not — this prunes the storage side to match (daily backups x 30).

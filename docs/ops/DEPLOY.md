@@ -1,125 +1,55 @@
-# Deploy TechStore (M6) — Vercel + Supabase free tier
+# Triển khai TechStore với Vercel và Supabase
 
-## Platform choice
+| Thành phần | Demo cá nhân | Vận hành thương mại |
+| --- | --- | --- |
+| Next.js storefront và admin | Vercel Hobby | Vercel Pro hoặc Enterprise theo điều khoản nền tảng. [Điều khoản Vercel](https://vercel.com/legal/terms) |
+| Postgres, Auth và RPC | Supabase Free | Chọn gói theo tải và mục tiêu phục hồi. Pro từ USD 25/tháng, có backup hằng ngày giữ 7 ngày. [Bảng giá Supabase](https://supabase.com/pricing) |
 
-| Component | Platform | Free tier |
-|-----------|----------|-----------|
-| Next.js storefront + admin | **[Vercel](https://vercel.com)** | Hobby |
-| Postgres + Auth APIs + RPC | **[Supabase](https://supabase.com)** | Free project |
+Vercel Pro niêm yết từ USD 20/tháng. Dùng cùng Supabase Pro là khoảng USD 45/tháng trước thuế và chi phí phát sinh. [Bảng giá Vercel](https://vercel.com/pricing)
 
-**Why not Render for the app?**  
-TechStore is Next.js App Router (Server Components, Middleware, `next/image`). Vercel is the path of least friction: native framework detection, preview deploys per PR, env UI, and no Docker image to maintain. Render is excellent for long-running workers/APIs, but is **not** used for this storefront in M6.
+## 1. Chuẩn bị nguồn triển khai và database
 
----
-
-## 0. Prerequisites
-
-- GitHub repo: `H-thanh0603/Tech_store` (or your fork)
-- Accounts: Vercel + Supabase (free)
-- Local CLI optional: [Supabase CLI](https://supabase.com/docs/guides/cli), Node 20+
-
----
-
-## 1. Create Supabase cloud project
-
-1. Open [supabase.com/dashboard](https://supabase.com/dashboard) → **New project**.
-2. Pick region close to users (e.g. Singapore / Southeast Asia).
-3. Save the **database password** offline (you need it for CLI link).
-4. Project Settings → **API**:
-   - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
-   - `anon` `public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `service_role` `secret` key → `SUPABASE_SERVICE_ROLE_KEY` (**server only**)
-5. Auth configuration → **MFA** → bật TOTP enrollment và verification.
-
-### Apply migrations + seed
-
-**Option A — Dashboard SQL (simplest for demo)**
-
-1. Install CLI locally: `npm i -g supabase` (or use binary).
-2. From repo root:
+1. Dùng Node.js 22 như CI và chạy `npm ci` trong checkout được phép triển khai. Trước khi dựng bản công khai, xác minh quyền với ảnh demo và loại tệp chưa có quyền khỏi `public/` trong bản phát hành. [Kiểm kê ảnh](LICENSES.md)
+2. Tạo project Supabase cho môi trường mục tiêu, chọn vùng gần người dùng. Lưu mật khẩu DB trong kho secrets của đội vận hành. Bật đăng ký và xác minh TOTP trong cấu hình Supabase Auth.
+3. Áp dụng migrations từ thư mục gốc. Thay `YOUR_PROJECT_REF` bằng project ref mục tiêu và kiểm tra danh sách thay đổi từ dry run.
 
 ```bash
-supabase login
-supabase link --project-ref <YOUR_PROJECT_REF>
-supabase db push
+npx supabase login
+npx supabase link --project-ref "YOUR_PROJECT_REF"
+npx supabase db push --dry-run
+npx supabase db push
 ```
 
-3. Seed demo catalog/coupons: open **SQL Editor** in dashboard, paste contents of `supabase/seed.sql`, run.
+Production dùng migrations và danh mục thật. `supabase/config.toml` chứa hai seed demo cho local và CI. Giữ lệnh production ở dạng `db push` để tránh `--include-seed`. Dùng DB riêng cho staging và chỉ nạp dữ liệu, ảnh có quyền sử dụng ở môi trường đó. Tạo migration mới khi cập nhật schema đã phát hành. [Supabase CLI](https://supabase.com/docs/reference/cli/supabase-db-push)
 
-**Option B — Full reset (dev/staging only, wipes data)**
+## 2. Deploy ứng dụng
 
-```bash
-# Only if you accept wiping remote data
-supabase db reset --linked
-```
+1. Nhập kho mã đã rà quyền vào Vercel. Chọn framework Next.js và thư mục gốc `.`.
+2. Cấu hình các biến sau theo môi trường. Preview dùng Supabase staging và thông tin tích hợp sandbox. Lấy URL, anon key và service role key từ cấu hình project Supabase.
 
-> Production rule: **never** edit already-applied migration files. Always add a new migration.
+| Biến | Mục đích |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` | URL và anon key công khai cho luồng có RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret ở server cho nghiệp vụ quản trị |
+| `NEXT_PUBLIC_SITE_URL` | Origin chính thức dùng trong sitemap và metadata. Deploy lại sau khi đổi. |
+| `CRON_SECRET` | Secret ngẫu nhiên cho cron và monitor. Có thể tạo bằng `openssl rand -hex 32`. |
+| `VIETQR_BANK_ID` / `VIETQR_ACCOUNT_NO` / `VIETQR_ACCOUNT_NAME` | Tùy chọn VietQR. Xác nhận tài khoản người nhận của cửa hàng trước khi bật. |
+| `VNPAY_TMN_CODE` / `VNPAY_SECRET` | Tùy chọn VNPay. Checkout ẩn VNPay khi thiếu credentials. |
+| `VNP_URL` | Preview dùng URL và credentials VNPay Sandbox. Production dùng URL và credentials live sau khi thanh toán, IPN và đối soát đã được kiểm tra. |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Tùy chọn email. Thiếu key thì email ở trạng thái chờ trong outbox. |
+| `SENTRY_DSN` | Tùy chọn thu thập lỗi |
+| `GHN_TOKEN` / `GHN_SHOP_ID`, `GHTK_TOKEN` | Tùy chọn tích hợp vận chuyển. Kiểm tra báo giá và tracking sandbox trước khi bật. |
+| `ANTHROPIC_API_KEY` hoặc khóa nhà cung cấp trong `.env.assistant.example` | Tùy chọn trợ lý hội thoại. Tìm laptop dùng danh mục và kho của TechStore. |
 
-### Verify cloud DB
+3. Tạo người dùng đầu tiên trong Supabase Auth rồi thêm UUID vào `admin_users` với role `admin` và `is_active = true`. Đăng nhập tại `/admin/login`, đăng ký và xác minh TOTP.
+4. Nhập danh mục, giá và tồn kho thật qua `/admin/products`. Cập nhật nhãn nhu cầu cho laptop và dùng ảnh đúng SKU đã được cấp quyền trước khi xuất bản.
+5. Gắn tên miền, cập nhật `NEXT_PUBLIC_SITE_URL` và deploy lại. Kiểm tra `/api/health` trả HTTP 200 với `ok: true`.
 
-- Table Editor: `products`, `orders`, `coupons` exist.
-- Run a published product query or open Studio and confirm seed rows.
+Nếu triển khai từ máy hiện tại bằng Vercel CLI, cập nhật CLI trước bằng `npm i -g vercel@latest`.
 
----
+## 3. Kiểm tra trước khi nhận đơn thật
 
-## 2. Deploy app on Vercel
-
-1. [vercel.com/new](https://vercel.com/new) → **Import** this GitHub repository.
-2. Framework: **Next.js** (auto-detected). Root directory: `.`
-3. **Environment variables** (Production + Preview recommended):
-
-| Name | Value | Notes |
-|------|--------|------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL | Public |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key | Public; RLS protects data |
-| `SUPABASE_SERVICE_ROLE_KEY` | service_role key | **Secret**, server only |
-| `NEXT_PUBLIC_SITE_URL` | `https://<your-app>.vercel.app` | Update after first deploy if needed |
-| `VIETQR_BANK_ID` | demo bank BIN | Optional demo |
-| `VIETQR_ACCOUNT_NO` | demo account | Optional demo |
-| `VIETQR_ACCOUNT_NAME` | `TECHSTORE` | Optional demo |
-| `VNPAY_TMN_CODE` / `VNPAY_SECRET` | VNPay merchant creds | Optional; without them checkout hides VNPay |
-| `VNPAY_SECRET_REFUND` | VNPay refund secret | Optional; without it returns stay manual (mock receipts) |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Resend key + sender | Optional; without key order emails stay `pending` in outbox |
-| `CRON_SECRET` | `openssl rand -hex 32` | Required for `/api/cron/*` + monitor workflow |
-| `SENTRY_DSN` (+ ORG/PROJECT) | Sentry client key | Optional; without it Sentry is disabled |
-| `GHN_TOKEN` / `GHN_SHOP_ID` | GHN contract creds | Optional; without them shipping uses internal rates, tracking is mock |
-| `GHTK_TOKEN` | GHTK token | Optional; same fallback as GHN |
-| `ANTHROPIC_API_KEY` (or DeepSeek) | Shopping assistant | Optional pilot; without it widget replies unconfigured |
-
-4. Tạo user đầu tiên trong Supabase Auth, rồi thêm UUID đó vào `admin_users` với role `admin` và `is_active = true`.
-5. Deploy → wait for build green.
-6. Set `NEXT_PUBLIC_SITE_URL` to the production URL and **redeploy** so sitemap/OG use the correct origin.
-7. Đăng nhập `/admin/login`, đăng ký TOTP và xác minh MFA trước khi kiểm tra dashboard.
-8. Health check: open `https://<your-app>.vercel.app/api/health` → `{ "ok": true, ... }`.
-
-### Custom domain (optional)
-
-Vercel Project → Domains → add domain → update `NEXT_PUBLIC_SITE_URL` → redeploy.
-
----
-
-## 3. Post-deploy smoke checklist
-
-- [ ] `/` loads (header + footer)
-- [ ] `/products` lists seeded items
-- [ ] Product detail + add to cart
-- [ ] Checkout COD creates order
-- [ ] `/track-order` finds order by code + phone
-- [ ] `/admin/login` với Staff Account + TOTP → dashboard
-- [ ] `/robots.txt` and `/sitemap.xml` reachable
-- [ ] `/api/health` returns 200
-
----
-
-## 4. Preview deploys
-
-Every PR gets a Vercel Preview URL. Use Preview env vars pointing at a **staging** Supabase project if you must isolate data; for class demos, Preview can share the free project (accept data noise).
-
----
-
-## 5. What not to commit
-
-- `.env`, `.env.local`, service role keys, mật khẩu hoặc TOTP secret
-- Docker Desktop / local Supabase volumes
-
-See also: [RUNBOOK.md](./RUNBOOK.md), [DEMO.md](./DEMO.md).
+1. Xác nhận thông tin cửa hàng, kênh liên hệ, chính sách bán hàng, quyền tài sản và nơi lưu dữ liệu khách.
+2. Kiểm tra `/`, `/products`, trang sản phẩm, `/robots.txt` và `/sitemap.xml`. Chọn nhu cầu và ngân sách tại `/laptop-finder`, xác nhận kết quả có SKU mua được và đi tiếp qua so sánh hoặc chi tiết sản phẩm.
+3. Diễn tập tại staging một đơn giao, một đơn nhận tại cửa hàng và một đơn hủy. Kiểm tra `/track-order` với mã đơn và số điện thoại, tồn mạng, phân bổ nhận tại cửa hàng và bản ghi thanh toán. Chạy giao dịch sandbox với các cổng thanh toán và nhà vận chuyển sẽ bật.
+4. Xác nhận health, cảnh báo lỗi, cron, backup và lần khôi phục thử. Lưu credentials cục bộ trong `.env.local` hoặc kho secrets của nền tảng. [Runbook](RUNBOOK.md) · [Staging](STAGING.md) · [Demo](DEMO.md)

@@ -125,8 +125,8 @@ Then redeploy app if env project ref changed.
 - **Monitor workflow** (`.github/workflows/monitor.yml`, cron 15 phút):
   - Ping `${PROD_BASE_URL}/api/health` + render storefront → fail = GitHub email/notification.
   - `supabase migration list` so local vs remote — phát hiện migration drift.
-  - Backup tuần (thứ 2): `supabase db dump` upload artifact giữ 90 ngày, kèm **restore proof** — dump được nạp lại vào Postgres scratch và kiểm tra schema không rỗng.
   - Cần secrets: `PROD_BASE_URL`, `SUPABASE_DB_URL`.
+- **Backup workflow** chạy lúc 03:00 UTC hằng ngày. Quy trình chỉ lưu artifact mã hóa sau khi khôi phục thử thành công. Xem [hướng dẫn sao lưu](BACKUP.md).
 - Vercel deployment emails / dashboard
 - Supabase project status
 
@@ -134,11 +134,6 @@ Alert checkout/RPC error chi tiết: xem Supabase Dashboard → Logs → API (fi
 
 ### Restore thủ công khi sự cố
 
-```bash
-# Tải artifact backup mới nhất từ GitHub Actions → Monitor → backup job
-gunzip -c backup.sql.gz | psql "$SUPABASE_DB_URL"
-```
-
-Chỉ restore vào DB trống hoặc sau khi xác nhận forward-fix không khả thi. Dump không chứa storage objects.
+Tải artifact từ lần chạy **Backup** thành công gần nhất và thực hiện [quy trình khôi phục vào dự án mới](BACKUP.md#khôi-phục-vào-một-dự-án-supabase-mới).
 
 No paid APM in M6.

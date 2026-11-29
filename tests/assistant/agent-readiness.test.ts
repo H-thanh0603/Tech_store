@@ -71,7 +71,7 @@ describe('agent readiness: VNPay secret rotation', () => {
   const params = { vnp_Amount: '100000', vnp_TxnRef: 'TS-ROT-1' }
   const signedWithOld = {
     ...params,
-    vnp_SecureHash: createHmac('sha256', oldSecret).update('vnp_Amount=100000&vnp_TxnRef=TS-ROT-1').digest('hex'),
+    vnp_SecureHash: createHmac('sha512', oldSecret).update('vnp_Amount=100000&vnp_TxnRef=TS-ROT-1').digest('hex'),
   }
 
   it('accepts in-flight callbacks signed with the previous secret', () => {

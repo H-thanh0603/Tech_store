@@ -37,6 +37,7 @@ import { getProductPickupStores } from '@/lib/commerce/pickup'
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>
+  searchParams?: Promise<{ variant?: string | string[]; sku?: string | string[] }>
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
@@ -101,13 +102,17 @@ const FAQ = [
   },
 ] as const
 
-export default async function ProductPage({ params }: ProductPageProps) {
+export default async function ProductPage({ params, searchParams }: ProductPageProps) {
   const { slug } = await params
   const product: ProductDetail | null = await getProductBySlug(slug)
 
   if (!product) {
     notFound()
   }
+  const selection = await searchParams
+  const initialVariantId = product.variants.find((variant) => (
+    selection?.variant ? variant.id === selection.variant : variant.sku === selection?.sku
+  ))?.id
 
   const [related, reviews, reviewSummary, hotspots, user, pickupStores] = await Promise.all([
     getRecommendedProducts(product.id),
@@ -220,8 +225,10 @@ export default async function ProductPage({ params }: ProductPageProps) {
 
           <div className="rounded-(--radius-lg) border border-border bg-surface-raised p-5 shadow-(--shadow-sm)">
             <VariantSelector
+              key={initialVariantId ?? product.id}
               variants={product.variants}
               productName={product.name}
+              initialVariantId={initialVariantId}
               showStickyBar
             />
           </div>

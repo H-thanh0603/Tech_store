@@ -1,6 +1,6 @@
 # Demo script (launch-ready)
 
-Use this for teacher/client walkthroughs after Vercel + Supabase deploy.
+Use this for private walkthroughs on local or staging with data and assets cleared for that environment. [Asset inventory](LICENSES.md)
 
 ## Accounts & secrets
 
@@ -29,24 +29,19 @@ select code, discount_type, discount_value, is_active from coupons order by code
 
 ## 10-minute walkthrough
 
-1. **Browse** — `/` → `/products` → filter/sort → open MacBook.  
-2. **Detail** — change variant if any; note price/stock; add to cart.  
-3. **Cart** — change quantity; apply coupon if available; go checkout.  
-4. **Checkout COD** — fill guest info → place order → confirmation page.  
-5. **Track** — `/track-order` with order code + phone.  
-6. **Admin** — login → dashboard metrics → open order → mark paid / advance status.  
-7. **Admin catalog** — edit stock or publish a draft → refresh storefront.  
-8. **SEO proof** — open `/sitemap.xml`, `/robots.txt`, view-source PDP for `application/ld+json`.  
-9. **Health** — `/api/health`.  
-10. **Security note** — password-only session không thể mở dashboard hoặc gọi admin mutation; server yêu cầu MFA `AAL2`.
+1. **Browse** — `/` → `/products` → filter/sort → open MacBook.
+2. **Find a laptop** — open `/laptop-finder`, choose a goal and budget, inspect the price for the recommended variant, then open a result.
+3. **Buy** — inspect variants, add to cart, adjust quantity and optionally apply a coupon. Complete a test COD order with guest details.
+4. **Track and operate** — find the order by code and phone at `/track-order`. Sign in with TOTP, inspect the dashboard and order, and check catalog updates in the storefront.
+5. **Verify site** — check `/sitemap.xml`, `/robots.txt`, product `application/ld+json` and `/api/health`.
 
 ## Talking points (architecture)
 
 - Guest cart/order tokens hashed; raw tokens only in httpOnly cookies.  
 - Order totals and stock reservation run in Postgres RPCs (atomic).  
 - Admin catalog uses **service role server-side only**; storefront uses **anon + RLS**.  
-- Deploy: **Vercel (app) + Supabase (DB)** free tiers — not Render for the storefront.
+- Deploy: Vercel + Supabase. See the separate [commercial deployment checklist](DEPLOY.md).
 
 ## Reset demo data
 
-See [RUNBOOK.md](./RUNBOOK.md) — free project wipe via `supabase db reset --linked` only when data loss is OK.
+See [RUNBOOK.md](RUNBOOK.md) for development and staging data recovery.

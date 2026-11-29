@@ -388,6 +388,9 @@ export async function getProductBySlug(
     .from('products')
     .select(DETAIL_SELECT)
     .eq('slug', slug)
+    .is('deleted_at', null)
+    .is('categories.deleted_at', null)
+    .is('product_variants.deleted_at', null)
     .maybeSingle()
 
   if (error) {

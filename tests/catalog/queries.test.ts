@@ -194,6 +194,7 @@ function mockBuilder(response: unknown) {
   const methods = [
     'select',
     'eq',
+    'is',
     'neq',
     'gt',
     'gte',
@@ -224,6 +225,14 @@ describe('getProductBySlug', () => {
     const client = mockClient({ data: null, error: null })
     const result = await getProductBySlug('does-not-exist', client)
     expect(result).toBeNull()
+  })
+
+  it('excludes soft-deleted products, categories and variants from public detail', async () => {
+    const builder = mockBuilder({ data: null, error: null })
+    await getProductBySlug('laptop', { from: () => builder } as never)
+    expect(builder.is).toHaveBeenCalledWith('deleted_at', null)
+    expect(builder.is).toHaveBeenCalledWith('categories.deleted_at', null)
+    expect(builder.is).toHaveBeenCalledWith('product_variants.deleted_at', null)
   })
 
   it('throws a UI-safe error, never the DB error, on failure', async () => {

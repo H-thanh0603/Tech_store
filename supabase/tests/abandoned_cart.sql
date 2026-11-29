@@ -63,13 +63,14 @@ select is(
   'second touch queues after ~22h'
 );
 
-select is(
-  (select (payload->>'reminder')::integer from notification_outbox
+-- Both inserts share the transaction timestamp, so verify the two payloads directly.
+select results_eq(
+  $$ select (payload->>'reminder')::integer from notification_outbox
    where type = 'abandoned_cart'
      and payload->>'cartToken' = repeat('4', 64)
-   order by queued_at desc, id desc limit 1),
-  2,
-  'second touch carries reminder=2 payload'
+   order by 1 $$,
+  array[1, 2],
+  'the two reminders carry payloads 1 and 2 exactly once'
 );
 
 -- 4c) No third touch ever.

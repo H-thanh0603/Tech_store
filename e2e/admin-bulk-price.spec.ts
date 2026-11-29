@@ -10,10 +10,6 @@ import { ensureAdmin } from './admin-auth'
 const slug = `e2e-bulk-${Date.now()}`
 const productName = `E2E Bulk ${slug}`
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('ts_promo_closed', 'true'))
-})
-
 test.describe.serial('admin bulk price/stock', () => {
   test('creates a product for bulk ops', async ({ page }) => {
     await ensureAdmin(page)

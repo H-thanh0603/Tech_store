@@ -1,6 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
 
 import { requireAdminPermission, type AdminSession } from '@/lib/admin/auth'
 import { adminUserMessage } from '@/lib/admin/errors'
@@ -171,101 +172,59 @@ export async function decideReturn(
   const admin = await assertAdmin('orders.return')
   if (!('actorLabel' in admin)) return admin
 
-  const returnId = String(formData.get('returnId') ?? '')
+  const returnId = z.uuid().safeParse(formData.get('returnId'))
   const decision = String(formData.get('decision') ?? '')
   const adminNote = String(formData.get('adminNote') ?? '').trim()
   const refundRaw = String(formData.get('refundAmount') ?? '').trim()
-  const restockRaw = String(formData.get('restock') ?? 'true')
-  const orderCode = String(formData.get('orderCode') ?? '').trim()
+  const restock = formData.get('restock') === 'true'
 
-  if (!returnId) {
-    return fail('VALIDATION_ERROR', { returnId: ['Thiếu yêu cầu trả hàng.'] })
+  if (!returnId.success) {
+    return fail('VALIDATION_ERROR', { returnId: ['Mã yêu cầu trả hàng không hợp lệ.'] })
   }
   if (!['approve', 'reject'].includes(decision)) {
     return fail('VALIDATION_ERROR', { decision: ['Quyết định không hợp lệ.'] })
   }
+  if (adminNote.length > 1000) {
+    return fail('VALIDATION_ERROR', { adminNote: ['Ghi chú tối đa 1.000 ký tự.'] })
+  }
+  const db = getSupabaseAdminClient()
   let refundAmount: number | null = null
   if (decision === 'approve' && refundRaw !== '') {
     refundAmount = Number(refundRaw)
-    if (!Number.isFinite(refundAmount) || refundAmount < 0) {
-      return fail('VALIDATION_ERROR', { refundAmount: ['Số tiền hoàn phải >= 0.'] })
+    if (!/^\d+$/.test(refundRaw) || !Number.isSafeInteger(refundAmount)) {
+      return fail('VALIDATION_ERROR', { refundAmount: ['Nhập số tiền nguyên không âm bằng đồng.'] })
     }
-  }
-
-  // Auto-refund for VNPay orders: try the live refund BEFORE approving, so a
-  // gateway rejection never leaves the order approved-but-unrefunded. Any
-  // failure returns the staff to the form with the VNPay message — they can
-  // still complete the manual dashboard flow.
-  let refundNote: string | null = null
-  if (decision === 'approve' && refundAmount !== null && refundAmount > 0) {
-    const db = getSupabaseAdminClient()
-    const { data: target } = await db
-      .from('orders')
-      .select('id, payment_method, payment_status, payment_ref, gateway_pay_date')
-      .eq('order_code', orderCode.toUpperCase())
+    const { data: target, error } = await db
+      .from('order_returns')
+      .select('orders!inner(total)')
+      .eq('id', returnId.data)
+      .returns<{ orders: { total: number } }[]>()
       .maybeSingle()
-    if (
-      target?.payment_method === 'vnpay' &&
-      target?.payment_status === 'paid' &&
-      target?.payment_ref
-    ) {
-      try {
-        const { sendVnpayRefund } = await import('@/lib/commerce/vnpay-refund')
-        const receipt = await sendVnpayRefund({
-          orderCode: orderCode.toUpperCase(),
-          transactionNo: target.payment_ref as string,
-          amountVnd: refundAmount,
-          payDate: (target.gateway_pay_date as string | null) ?? '',
-          createdBy: admin.actorLabel,
-        })
-        refundNote = receipt.isMock
-          ? 'Hoàn tay trên dashboard VNPay (chưa cấu hình refund live).'
-          : `VNPay live OK (${receipt.requestId}).`
-        await db.from('payment_refunds').insert({
-          order_id: target.id,
-          provider: receipt.isMock ? 'manual' : 'vnpay',
-          amount: refundAmount,
-          state: receipt.isMock ? 'mock_recorded' : 'succeeded',
-          provider_request_id: receipt.requestId,
-          provider_txn_no: receipt.isMock ? null : (target.payment_ref as string),
-          created_by_label: admin.actorLabel,
-        })
-      } catch (refundError) {
-        const message =
-          refundError instanceof Error ? refundError.message : 'Hoàn tiền VNPay thất bại.'
-        await getSupabaseAdminClient().from('payment_refunds').insert({
-          order_id: target.id,
-          provider: 'vnpay',
-          amount: refundAmount,
-          state: 'failed',
-          error: message.slice(0, 500),
-          created_by_label: admin.actorLabel,
-        })
-        return fail('INTERNAL_ERROR', {
-          refundAmount: [`${message} Đơn chưa duyệt — hoàn tay trên dashboard rồi thử lại.`],
-        })
-      }
+    if (error) return fail('INTERNAL_ERROR')
+    if (!target) return fail('NOT_FOUND')
+    if (refundAmount > Number(target.orders.total)) {
+      return fail('VALIDATION_ERROR', { refundAmount: ['Số tiền hoàn vượt quá tổng đơn hàng.'] })
     }
   }
 
-  const { data, error } = await getSupabaseAdminClient().rpc('admin_decide_return', {
-    p_return_id: returnId,
+  const { data, error } = await db.rpc('admin_decide_return', {
+    p_return_id: returnId.data,
     p_approve: decision === 'approve',
-    p_admin_note: [adminNote, refundNote].filter(Boolean).join(' | ') || null,
+    p_admin_note: adminNote || null,
     p_refund_amount: refundAmount,
     p_actor_label: admin.actorLabel,
-    p_restock: restockRaw !== 'false',
+    p_restock: restock,
   })
   if (error) return fail('INTERNAL_ERROR')
-  const code = (data as { code?: string } | null)?.code
-  if (code !== 'OK') return fail(code ?? 'INTERNAL_ERROR')
+  const result = data as { code?: string; orderCode?: string } | null
+  if (result?.code !== 'OK') return fail(result?.code ?? 'INTERNAL_ERROR')
 
-  if (orderCode) revalidateOrders(orderCode.toUpperCase())
+  revalidateOrders(result.orderCode)
   revalidatePath('/admin/orders/returns')
   revalidatePath('/admin/inventory')
   return {
     ok: true,
-    message: decision === 'approve' ? 'Đã duyệt trả hàng và hoàn tồn kho.' : 'Đã từ chối yêu cầu trả hàng.',
+    message: decision === 'approve' ? 'Đã duyệt trả hàng.' : 'Đã từ chối yêu cầu trả hàng.',
   }
 }
 

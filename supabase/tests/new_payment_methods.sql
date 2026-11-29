@@ -8,10 +8,10 @@ create extension if not exists pgtap with schema extensions;
 
 select plan(9);
 
--- service_role: place_order/cart RPCs are security definer (callable by
--- anyone) but the assertions below read orders directly, which anon
--- cannot. Unit scope is the RPC gate, not RLS.
-set local role service_role;
+-- anon: place_order/cart RPCs are security definer and granted to
+-- anon/authenticated like the storefront. Direct reads of orders switch
+-- back to the owner role. Unit scope is the RPC gate, not RLS.
+set local role anon;
 
 select cart_add_item(repeat('a', 64), '40000000-0000-0000-0000-000000000001', 1)->>'code';
 select cart_add_item(repeat('b', 64), '40000000-0000-0000-0000-000000000001', 1)->>'code';
@@ -30,6 +30,8 @@ select is(
   'momo checkout creates order'
 );
 
+reset role;
+
 select is(
   (select order_status from orders where idempotency_key = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'),
   'awaiting_payment',
@@ -40,6 +42,8 @@ select ok(
   (select transfer_expires_at from orders where idempotency_key = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') is not null,
   'momo order has a payment deadline'
 );
+
+set local role anon;
 
 select is(
   (place_order(

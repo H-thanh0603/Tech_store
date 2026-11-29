@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { IconChevronRight, IconSupport, IconTag } from '@/components/ui/icons'
+import { IconChevronRight, IconSupport } from '@/components/ui/icons'
 
 export function FloatingActions() {
   const [showScrollTop, setShowScrollTop] = useState(false)
@@ -20,26 +20,8 @@ export function FloatingActions() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
-  const triggerVoucher = () => {
-    sessionStorage.removeItem('ts_promo_closed')
-    window.location.reload()
-  }
-
   return (
     <div className="fixed right-4 bottom-20 lg:bottom-6 z-40 flex flex-col items-center gap-2.5">
-      {/* Quick Promo Badge Button */}
-      <button
-        type="button"
-        onClick={triggerVoucher}
-        title="Nhận Voucher 500k"
-        className="group relative flex size-12 items-center justify-center rounded-full bg-sale text-white shadow-lg transition-transform duration-200 hover:scale-110 active:scale-95"
-      >
-        <IconTag size={20} className="animate-bounce" />
-        <span className="absolute right-full mr-2 hidden rounded-md bg-slate-900 px-2.5 py-1 text-xs font-bold text-white whitespace-nowrap shadow-md group-hover:block">
-          🎁 Nhận Voucher 500k
-        </span>
-      </button>
-
       {/* Support / Hotline */}
       <div className="relative">
         <a

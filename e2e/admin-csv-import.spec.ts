@@ -8,10 +8,6 @@ import { ensureAdmin } from './admin-auth'
  */
 const slug = `e2e-csv-${Date.now()}`
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('ts_promo_closed', 'true'))
-})
-
 test.describe.serial('admin CSV import', () => {
   test('empty submit shows the inline error', async ({ page }) => {
     await ensureAdmin(page)

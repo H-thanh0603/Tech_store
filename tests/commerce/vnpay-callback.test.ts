@@ -20,6 +20,7 @@ vi.mock('@/lib/commerce/vnpay', () => ({
 import { handleVnpayCallback } from '@/lib/commerce/vnpay-callback'
 
 const successfulParams = {
+  vnp_TmnCode: 'test',
   vnp_TxnRef: 'TS-20260824-000001',
   vnp_ResponseCode: '00',
   vnp_TransactionStatus: '00',
@@ -40,6 +41,12 @@ describe('handleVnpayCallback', () => {
     })
 
     expect(result.ok).toBe(false)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('rejects a callback for another merchant or a non-decimal amount before settlement', async () => {
+    expect((await handleVnpayCallback({ ...successfulParams, vnp_TmnCode: 'other' })).ipnResponseCode).toBe('97')
+    expect((await handleVnpayCallback({ ...successfulParams, vnp_Amount: '1e5' })).ipnResponseCode).toBe('04')
     expect(rpc).not.toHaveBeenCalled()
   })
 

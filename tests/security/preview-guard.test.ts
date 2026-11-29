@@ -42,6 +42,20 @@ describe('preview write guard (OPS-003)', () => {
     expect(response.headers.get('content-security-policy')).toBeTruthy()
   })
 
+  it.each([
+    '/api/cron/abandoned-carts',
+    '/api/cron/purge-logs',
+    '/api/vnpay/return',
+    '/api/vnpay/ipn',
+  ])('blocks operational GET and HEAD requests to %s on a read-only Preview', async (path) => {
+    process.env.VERCEL_ENV = 'preview'
+    delete process.env.ALLOW_PREVIEW_WRITES
+    for (const method of ['GET', 'HEAD']) {
+      const response = await proxy(new NextRequest(`https://techstore.test${path}`, { method }))
+      expect(response.status).toBe(403)
+    }
+  })
+
   it('allows writes when ALLOW_PREVIEW_WRITES=1 is set deliberately', async () => {
     process.env.VERCEL_ENV = 'preview'
     process.env.ALLOW_PREVIEW_WRITES = '1'

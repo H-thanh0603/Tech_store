@@ -12,10 +12,6 @@ let orderCode = ''
 // a fresh browser context, so persist it across the serial suite.
 let savedCookies: Array<{ name: string; value: string }> = []
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('ts_promo_closed', 'true'))
-})
-
 async function advanceTo(page: Page, targetLabel: string) {
   await page.getByRole('button', { name: `→ ${targetLabel}` }).click()
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click()

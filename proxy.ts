@@ -13,10 +13,10 @@ import { updateSession } from '@/lib/supabase/middleware'
 function previewWriteBlocked(request: NextRequest): boolean {
   if (process.env.VERCEL_ENV !== 'preview') return false
   if (process.env.ALLOW_PREVIEW_WRITES === '1') return false
-  if (request.method === 'GET' || request.method === 'HEAD') return false
-  // Next.js server actions surface as POSTs to the current page path; API
-  // route writes are POST/PUT/PATCH/DELETE — both fall through to the block.
-  return true
+  const path = request.nextUrl.pathname
+  // Cron and payment callbacks can update state even when invoked with GET.
+  if (path.startsWith('/api/cron/') || path.startsWith('/api/vnpay/')) return true
+  return request.method !== 'GET' && request.method !== 'HEAD'
 }
 
 export async function proxy(request: NextRequest) {
@@ -25,7 +25,7 @@ export async function proxy(request: NextRequest) {
       JSON.stringify({
         code: 'PREVIEW_READ_ONLY',
         message:
-          'Preview deployment đang ở chế độ chỉ đọc để bảo vệ database production (OPS-003). Đặt ALLOW_PREVIEW_WRITES=1 ở Vercel preview env nếu cần test ghi, hoặc dùng staging project — xem docs/ops/STAGING.md.',
+          'Preview đang ở chế độ chỉ đọc. Chỉ bật ALLOW_PREVIEW_WRITES=1 sau khi xác nhận Preview dùng database staging riêng.',
       }),
       {
         status: 403,

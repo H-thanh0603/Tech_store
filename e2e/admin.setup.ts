@@ -10,7 +10,6 @@ const authFile = 'test-results/.admin-auth.json'
  * per-test burns the shared bucket and flakes the suite at 14 logins.
  */
 setup('authenticate as admin', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('ts_promo_closed', 'true'))
   await loginAsAdmin(page)
   await expect(page).toHaveURL(/\/admin$/)
   await page.context().storageState({ path: authFile })

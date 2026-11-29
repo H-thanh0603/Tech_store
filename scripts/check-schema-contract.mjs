@@ -11,13 +11,18 @@ if (!process.env.NEXT_PUBLIC_SUPABASE_URL && existsSync('.env.production.local')
 const required = [
   {
     resource: 'homepage_collections',
-    select: 'filters',
+    params: { select: 'filters', limit: '0' },
     description: 'homepage collection filters',
   },
   {
     resource: 'public_product_reviews',
-    select: 'id,product_id,author_name,rating,title,body,created_at',
+    params: { select: 'id,product_id,author_name,rating,title,body,created_at', limit: '0' },
     description: 'safe public review projection',
+  },
+  {
+    resource: 'rpc/find_laptop_offers',
+    params: { p_use_case: 'hoc-tap', p_budget: '1' },
+    description: 'public laptop finder RPC',
   },
 ]
 
@@ -31,8 +36,7 @@ if (!baseUrl || !anonKey) {
 
 for (const check of required) {
   const url = new URL(`/rest/v1/${check.resource}`, `${baseUrl}/`)
-  url.searchParams.set('select', check.select)
-  url.searchParams.set('limit', '0')
+  url.search = new URLSearchParams(check.params).toString()
 
   let response
   try {
