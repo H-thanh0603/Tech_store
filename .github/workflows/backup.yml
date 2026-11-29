@@ -59,7 +59,7 @@ jobs:
               ;;
           esac
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: steps.guard.outputs.skipped != 'true'
         with:
           version: '2.120.0'
