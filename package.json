@@ -57,7 +57,7 @@
     "postcss": "^8.5.22",
     "supabase": "^2.114.0",
     "tailwindcss": "^4.3.3",
-    "typescript": "^5.9.0",
+    "typescript": "^7.0.2",
     "vitest": "^5.0.1"
   },
   "allowScripts": {
