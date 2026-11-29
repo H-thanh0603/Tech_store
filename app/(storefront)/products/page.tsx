@@ -81,6 +81,11 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
               ? `${result.total} thiết bị · trang ${result.page}/${result.pageCount}`
               : 'Không có sản phẩm phù hợp'}
           </p>
+          {filters.category === 'laptop' ? (
+            <Link href="/laptop-finder" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">
+              Tìm laptop theo nhu cầu và ngân sách →
+            </Link>
+          ) : null}
         </div>
         <Suspense fallback={null}>
           <CatalogSort value={normalized.sort} />

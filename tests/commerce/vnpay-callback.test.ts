@@ -20,6 +20,7 @@ vi.mock('@/lib/commerce/vnpay', () => ({
 import { handleVnpayCallback } from '@/lib/commerce/vnpay-callback'
 
 const successfulParams = {
+  vnp_TmnCode: 'test',
   vnp_TxnRef: 'TS-20260824-000001',
   vnp_ResponseCode: '00',
   vnp_TransactionStatus: '00',
@@ -40,6 +41,12 @@ describe('handleVnpayCallback', () => {
     })
 
     expect(result.ok).toBe(false)
+    expect(rpc).not.toHaveBeenCalled()
+  })
+
+  it('rejects a callback for another merchant or a non-decimal amount before settlement', async () => {
+    expect((await handleVnpayCallback({ ...successfulParams, vnp_TmnCode: 'other' })).ipnResponseCode).toBe('97')
+    expect((await handleVnpayCallback({ ...successfulParams, vnp_Amount: '1e5' })).ipnResponseCode).toBe('04')
     expect(rpc).not.toHaveBeenCalled()
   })
 
@@ -74,5 +81,33 @@ describe('handleVnpayCallback', () => {
 
     expect(result.ok).toBe(true)
     expect(result.ipnResponseCode).toBe('00')
+  })
+
+  it('rejects a replay with a mismatched amount (no double-settle)', async () => {
+    rpc.mockResolvedValueOnce({ data: { code: 'AMOUNT_MISMATCH' }, error: null })
+
+    const result = await handleVnpayCallback({ ...successfulParams, vnp_Amount: '99999999' })
+
+    expect(result.ok).toBe(false)
+    expect(result.ipnResponseCode).toBe('04')
+  })
+
+  it('rejects a conflicting payment state without settling', async () => {
+    rpc.mockResolvedValueOnce({ data: { code: 'PAYMENT_CONFLICT' }, error: null })
+
+    const result = await handleVnpayCallback(successfulParams)
+
+    expect(result.ok).toBe(false)
+    expect(result.ipnResponseCode).toBe('02')
+  })
+
+  it('fails closed with 99 on unknown database codes', async () => {
+    // Unknown future codes must never settle the order.
+    rpc.mockResolvedValueOnce({ data: { code: 'SOMETHING_NEW' }, error: null })
+
+    const result = await handleVnpayCallback(successfulParams)
+
+    expect(result.ok).toBe(false)
+    expect(result.ipnResponseCode).toBe('99')
   })
 })

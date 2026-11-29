@@ -61,16 +61,11 @@ export function ProductCard({ product, imageLoading = 'lazy' }: ProductCardProps
       </div>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4">
-        <div className="flex items-center justify-between gap-1">
-          {product.brandName ? (
-            <p className="text-(length:--text-xs) font-bold uppercase tracking-[0.12em] text-brand">
-              {product.brandName}
-            </p>
-          ) : <span />}
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-            ★ 4.9
-          </span>
-        </div>
+        {product.brandName ? (
+          <p className="text-(length:--text-xs) font-bold uppercase tracking-[0.12em] text-brand">
+            {product.brandName}
+          </p>
+        ) : null}
 
         <h3 className="line-clamp-2 text-(length:--text-base) font-bold leading-snug tracking-tight text-fg group-hover:text-brand transition-colors">
           <Link

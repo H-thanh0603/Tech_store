@@ -42,6 +42,7 @@ export function ReturnsTable({ rows }: { rows: ReturnRow[] }) {
     { ok: true },
   )
   const [expanded, setExpanded] = useState<string | null>(null)
+  const activeRow = rows.find((row) => row.id === expanded && row.status === 'requested')
 
   if (rows.length === 0) {
     return (
@@ -54,8 +55,8 @@ export function ReturnsTable({ rows }: { rows: ReturnRow[] }) {
   return (
     <div className="space-y-3">
       {state.ok === false ? (
-        <p className="rounded-(--radius-md) border border-danger/40 bg-danger/10 px-3 py-2 text-(length:--text-sm) text-danger">
-          {state.message}
+        <p role="alert" className="rounded-(--radius-md) border border-danger/40 bg-danger/10 px-3 py-2 text-(length:--text-sm) text-danger">
+          {Object.values(state.fieldErrors ?? {}).flat().filter(Boolean).join(' ') || state.message}
         </p>
       ) : null}
       {state.ok === true && state.message ? (
@@ -113,7 +114,7 @@ export function ReturnsTable({ rows }: { rows: ReturnRow[] }) {
                   </span>
                   {r.refundAmount ? (
                     <p className="text-(length:--text-xs) text-fg-subtle">
-                      Hoàn: {Number(r.refundAmount).toLocaleString('vi-VN')}₫
+                      Hoàn ghi nhận: {Number(r.refundAmount).toLocaleString('vi-VN')}₫
                     </p>
                   ) : null}
                 </td>
@@ -138,11 +139,11 @@ export function ReturnsTable({ rows }: { rows: ReturnRow[] }) {
         </table>
       </div>
 
-      {expanded ? (
+      {activeRow ? (
         <DecideForm
           formAction={formAction}
           pending={pending}
-          row={rows.find((r) => r.id === expanded)!}
+          row={activeRow}
           onDone={() => {
             setExpanded(null)
             router.refresh()
@@ -167,24 +168,24 @@ function DecideForm({
   return (
     <form action={formAction} className="space-y-3 rounded-(--radius-md) border border-border bg-surface-raised p-4">
       <input type="hidden" name="returnId" value={row.id} />
-      <input type="hidden" name="orderCode" value={row.orderCode} />
       <div>
         <label htmlFor="refundAmount" className="block text-(length:--text-sm) font-medium text-fg">
-          Số tiền hoàn (₫, để trống nếu chưa hoàn)
+          Số tiền đã hoàn (₫, để trống nếu chưa hoàn)
         </label>
         <input
           id="refundAmount"
           name="refundAmount"
           type="number"
           min="0"
-          step="1000"
+          step="1"
+          max={Math.floor(Number(row.orderTotal))}
           placeholder={String(Math.round(Number(row.orderTotal)))}
           className="mt-1 min-h-11 w-full max-w-64 rounded-(--radius-md) border border-border bg-bg-primary px-3 text-(length:--text-sm) text-fg"
         />
         {row.paymentMethod === 'vnpay' ? (
           <p className="mt-2 text-(length:--text-xs) text-warning">
-            Đơn thanh toán qua VNPay: hệ thống chỉ ghi nhận số tiền hoàn — bạn phải
-            chuyển tiền cho khách qua dashboard merchant.vnpayment.vn rồi mới bấm duyệt.
+            Đối chiếu giao dịch trước khi hoàn tiền trên merchant.vnpayment.vn.
+            Sau khi VNPay xác nhận, nhập số tiền và ghi mã giao dịch hoàn để đối soát.
           </p>
         ) : null}
       </div>

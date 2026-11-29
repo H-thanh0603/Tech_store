@@ -2,8 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 
 // VNPay payment gateway helpers. Env-gated: without VNPAY_TMN_CODE +
 // VNPAY_SECRET the checkout form hides the VNPay option entirely.
-// Signing follows VNPay 2.1.0: sort params alphabetically, join raw
-// key=value with &, HMAC SHA-256 lowercase hex with the secret.
+// VNPay 2.1.0 signs the sorted, form-encoded query with HMAC-SHA512.
 
 export interface VnpayConfig {
   tmnCode: string
@@ -12,31 +11,39 @@ export interface VnpayConfig {
   paymentUrl: string
 }
 
+export const VNPAY_LIVE_URL = 'https://www.vnpayment.vn/paymentv2/vpcpay.html'
+export const VNPAY_SANDBOX_URL = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'
+
 export function getVnpayConfig(): VnpayConfig | null {
   const tmnCode = process.env.VNPAY_TMN_CODE
   const secret = process.env.VNPAY_SECRET
   if (!tmnCode || !secret) return null
+  const paymentUrl = process.env.VNP_URL ?? VNPAY_SANDBOX_URL
+  if (process.env.VERCEL_ENV === 'preview') {
+    if (paymentUrl !== VNPAY_SANDBOX_URL) {
+      throw new Error('Vercel Preview requires the VNPay sandbox gateway.')
+    }
+  } else if (process.env.NODE_ENV === 'production' && paymentUrl.includes('sandbox')) {
+    throw new Error('VNP_URL must point at the live VNPay gateway in production.')
+  }
   return {
     tmnCode,
     secret,
     // Rotation không downtime: đặt secret mới vào VNPAY_SECRET, giữ secret cũ
     // ở VNPAY_SECRET_PREVIOUS trong 24-48h để IPN đang bay vẫn verify được.
     previousSecret: process.env.VNPAY_SECRET_PREVIOUS || undefined,
-    paymentUrl:
-      process.env.VNP_URL ?? 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html',
+    paymentUrl,
   }
 }
 
-function sortedRawQuery(params: Record<string, string>): string {
-  return Object.keys(params)
-    .filter((key) => params[key] !== '' && params[key] !== undefined)
-    .sort()
-    .map((key) => `${key}=${params[key]}`)
-    .join('&')
+function signedQuery(params: Record<string, string>): string {
+  const query = new URLSearchParams(Object.entries(params))
+  query.sort()
+  return query.toString()
 }
 
-function sign(params: Record<string, string>, secret: string): string {
-  return createHmac('sha256', secret).update(sortedRawQuery(params)).digest('hex')
+function sign(query: string, secret: string): string {
+  return createHmac('sha512', secret).update(query).digest('hex')
 }
 
 export function verifyVnpaySignature(
@@ -44,28 +51,19 @@ export function verifyVnpaySignature(
   secret: string,
   previousSecret?: string,
 ): boolean {
-  const received = params.vnp_SecureHash
-  if (!received) return false
-  const rest: Record<string, string> = {}
-  for (const [key, value] of Object.entries(params)) {
-    if (key === 'vnp_SecureHash' || key === 'vnp_SecureHashType') continue
-    rest[key] = value
-  }
+  const { vnp_SecureHash: received, ...rest } = params
+  if (!received || !/^[a-f0-9]{128}$/i.test(received)) return false
+  delete rest.vnp_SecureHashType
+  const query = signedQuery(rest)
+  const receivedBytes = Buffer.from(received, 'hex')
   const secrets = [secret, ...(previousSecret ? [previousSecret] : [])]
   return secrets.some((s) => {
-    const expected = sign(rest, s)
-    const a = Buffer.from(expected)
-    const b = Buffer.from(received)
-    return a.length === b.length && timingSafeEqual(a, b)
+    return timingSafeEqual(Buffer.from(sign(query, s), 'hex'), receivedBytes)
   })
 }
 
 function vnpayCreateDate(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return (
-    `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}` +
-    `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`
-  )
+  return new Date(date.getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 19).replace(/\D/g, '')
 }
 
 export function buildVnpayUrl(options: {
@@ -77,13 +75,15 @@ export function buildVnpayUrl(options: {
   const config = getVnpayConfig()
   if (!config) return null
 
+  const now = new Date()
   const params: Record<string, string> = {
     vnp_Version: '2.1.0',
     vnp_Command: 'pay',
     vnp_TmnCode: config.tmnCode,
     // VNPay requires the amount in the smallest currency unit (VND × 100).
     vnp_Amount: String(Math.round(options.amountVnd * 100)),
-    vnp_CreateDate: vnpayCreateDate(new Date()),
+    vnp_CreateDate: vnpayCreateDate(now),
+    vnp_ExpireDate: vnpayCreateDate(new Date(now.getTime() + 15 * 60 * 1000)),
     vnp_CurrCode: 'VND',
     vnp_IpAddr: options.ipAddr || '127.0.0.1',
     vnp_Locale: 'vn',
@@ -92,10 +92,6 @@ export function buildVnpayUrl(options: {
     vnp_ReturnUrl: options.returnUrl,
     vnp_TxnRef: options.orderCode,
   }
-  params.vnp_SecureHash = sign(params, config.secret)
-
-  const query = Object.entries(params)
-    .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
-    .join('&')
-  return `${config.paymentUrl}?${query}`
+  const query = signedQuery(params)
+  return `${config.paymentUrl}?${query}&vnp_SecureHash=${sign(query, config.secret)}`
 }

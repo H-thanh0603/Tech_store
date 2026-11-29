@@ -2,25 +2,22 @@
 
 ## Vấn đề
 
-Vercel Preview deployment (mỗi pull request) hiện trỏ vào **cùng một Supabase
-project đang phục vụ khách thật**. Ai mở PR và bấm vào preview link rồi test
-checkout / duyệt trả hàng / chỉnh tồn kho, mọi ghi rơi thẳng vào database
-production — đơn giả, tồn kho sai, khách thật nhận email.
+Nếu Vercel Preview dùng Supabase production, thao tác thử checkout, duyệt
+trả hàng hoặc chỉnh tồn kho có thể làm thay đổi đơn và kho thật. Kiểm tra
+project Supabase của từng scope trước khi cho phép ghi.
 
 ## Hai lớp bảo vệ
 
 ### Lớp 1 — Guard chỉ-đọc (đã có trong code)
 
-`proxy.ts` chặn mọi request ghi (POST/PUT/PATCH/DELETE) khi
-`VERCEL_ENV=preview`, trừ khi đặt `ALLOW_PREVIEW_WRITES=1` ở env preview.
-Preview sau đó chỉ dùng được để **xem** UI với data thật — đủ review layout,
-không thể ghi. Test: `tests/security/preview-guard.test.ts`.
+`proxy.ts` chặn yêu cầu ghi và các tuyến vận hành `/api/cron/*`, `/api/vnpay/*`
+khi `VERCEL_ENV=preview`. Các tuyến vận hành có thể cập nhật dữ liệu qua GET.
+Preview đọc vẫn tải storefront và catalog. Test: `tests/security/preview-guard.test.ts`.
 
-Muốn tạm test ghi trên một preview cụ thể: Vercel dashboard → Project →
-Settings → Environment Variables → thêm `ALLOW_PREVIEW_WRITES` = `1` cho
-**Preview** scope → redeploy PR đó. Nhớ xoá sau khi test.
+Khi Preview đã dùng Supabase riêng, giới hạn quyền truy cập deployment cho đội
+kiểm thử rồi bật `ALLOW_PREVIEW_WRITES=1` trong scope Preview của nhánh staging.
 
-### Lớp 2 — Supabase project riêng cho staging (làm khi có người cộng tác)
+### Lớp 2 — Supabase project riêng cho staging
 
 Guard chỉ là vòng đai; đúng nghĩa staging cần data riêng:
 
@@ -31,10 +28,12 @@ Guard chỉ là vòng đai; đúng nghĩa staging cần data riêng:
    ```bash
    supabase login
    supabase link --project-ref <STAGING_REF>
+   supabase db push --dry-run
    supabase db push
    ```
 
-   Seed demo nếu muốn có data để nhìn: SQL Editor chạy `supabase/seed.sql`.
+   Nạp SKU hướng dẫn mà cửa hàng đã duyệt cùng ảnh có quyền sử dụng. File
+   `.vercelignore` loại các thư mục ảnh demo chưa xác minh khi triển khai.
 
 3. **Tạo Vercel env scope Preview**: Project → Settings → Environment
    Variables, thêm cho scope **Preview** (không đè Production):
@@ -46,6 +45,7 @@ Guard chỉ là vòng đai; đúng nghĩa staging cần data riêng:
    | `SUPABASE_SERVICE_ROLE_KEY` | service key staging |
    | `CRON_SECRET` | giá trị khác prod (không dùng chung) |
    | `ALLOW_PREVIEW_WRITES` | `1` — preview được ghi tự do vào staging DB |
+   | `VNP_URL` | URL VNPay Sandbox và thông tin merchant Sandbox khi diễn tập thanh toán |
 
    Giữ nguyên biến của Production scope trỏ tới project prod.
 
@@ -54,21 +54,13 @@ Guard chỉ là vòng đai; đúng nghĩa staging cần data riêng:
    prod. Vào `/api/health?check=db` của preview xem latency — nó đang query
    project staging.
 
-5. **Vercel Hobby lưu ý**: mỗi project chỉ được 2 cron schedule (giữ
-   `0 6` health + `0 18` purge-logs như trong `vercel.json`). Preview thừa hưởng cron
-   config — không thêm cron mới cho đến khi nâng Pro plan.
-
-## Khi nào cần làm lớp 2?
-
-- Có người khác ngoài bạn cộng tác / mở PR thường xuyên → làm ngay.
-- Chỉ một mình bạn dev, PR tự review → lớp 1 (guard) là đủ; làm lớp 2 khi
-  rảnh hoặc trước khi mời cộng sự đầu tiên.
+5. **Backup thử** bằng kết nối Session pooler của staging và passphrase chỉ
+   dùng cho staging. Thiết lập cấu hình chạy riêng với các secrets production.
 
 ## Checklist deploy sau khi có staging
 
 - [ ] Prod env ở Vercel trỏ Supabase prod, Preview env trỏ staging.
 - [ ] `CRON_SECRET` khác nhau giữa prod và staging (guard `monitor.yml` chỉ
       ping prod qua `PROD_BASE_URL`, không đụng staging).
-- [ ] Workflow Backup chỉ dump prod (`SUPABASE_DB_URL` là chuỗi prod) —
-      staging DB không cần backup.
+- [ ] Diễn tập dump, mã hóa, restore và kiểm tra artifact ở staging trước khi bật lịch production.
 - [ ] Xoá `ALLOW_PREVIEW_WRITES` khỏi **Production** env nếu từng đặt nhầm.

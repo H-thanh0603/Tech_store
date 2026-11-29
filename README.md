@@ -2,14 +2,18 @@
 
 Modern tech retail storefront: Next.js App Router (strict TypeScript), Tailwind CSS v4, Supabase Postgres (RLS + RPC). Guest cart/checkout, staff admin, SEO/security polish.
 
-## Hosting (M6)
+**Tìm laptop** tại `/laptop-finder` dùng nhu cầu, ngân sách VND và tồn kho theo biến thể để đưa người mua đến các mẫu phù hợp. [Đối chiếu thị trường và cách đo pilot](docs/PRODUCT_MARKET_BRIEF.md)
+
+## Hosting
 
 | Layer | Platform | Why |
 |-------|----------|-----|
-| **App** | **Vercel** (free Hobby) | Native Next.js — not Render for the storefront |
-| **Database** | **Supabase** (free project) | Same migrations as local Docker |
+| **App** | **Vercel** | Hobby dành cho demo cá nhân. Thương mại yêu cầu Pro hoặc Enterprise. |
+| **Database** | **Supabase** | Migrations dùng chung với Docker local. Chọn gói theo nhu cầu backup và tải. |
 
 Details: [docs/ops/PLATFORM.md](docs/ops/PLATFORM.md) · Deploy: [docs/ops/DEPLOY.md](docs/ops/DEPLOY.md) · Runbook: [docs/ops/RUNBOOK.md](docs/ops/RUNBOOK.md) · Demo: [docs/ops/DEMO.md](docs/ops/DEMO.md)
+
+Trước khi công khai build, xác minh quyền phân phối mã và thay thế hoặc loại khỏi build các ảnh demo chưa được cấp quyền. [Giấy phép và ảnh](docs/ops/LICENSES.md)
 
 ```
 Browser → Vercel (Next.js)
@@ -19,9 +23,9 @@ Browser → Vercel (Next.js)
 
 ## Local setup
 
-1. `npm ci`
-2. `cp .env.example .env.local`
-3. Start Docker Desktop → `supabase start` → paste API URL / anon / service_role into `.env.local`
+1. Dùng Node.js 22 như CI rồi chạy `npm ci`.
+2. Tạo `.env.local` từ `.env.example` nếu chưa có.
+3. Bật Docker → `npx supabase start` → điền API URL, anon key và service role key local vào `.env.local`. Stack local tự nạp dữ liệu demo.
 4. `npm run admin:seed` — tạo tài khoản admin local, TOTP test và file secret bị git-ignore
 5. `npm run dev` → http://localhost:3000
 
@@ -66,10 +70,11 @@ npm run lint && npm run type-check && npm test -- --run && supabase db reset && 
 | M3 Buy | Done |
 | M4 Operate (admin) | Done |
 | M5 Polish | Done |
-| M6 Launch-ready | Docs + health + Vercel config (you connect free accounts) |
+| M6 Deployable | Docs, health check và Vercel config. Xem checklist live trước khi nhận đơn thật. |
 
 ## Project docs
 
+- Báo cáo bàn giao, benchmark và giới hạn vận hành. [Bản dùng thử cho cửa hàng laptop](docs/PRODUCT_RELEASE_REPORT.md)
 - Blueprint: `docs/Claude_Code_TechStore_Blueprint.md`
 - Specs/plans: `docs/superpowers/`
 - AI assistants (shopping + merchant, full commerce-agents scope, TS-only): `docs/ASSISTANT.md` · Skills: `skills/*` · Runtimes: web + `scripts/commerce-sdk/` + `scripts/mcp/` + `managed-agents/` · Plugin: `plugins/commerce-builder/` · Verify: `npm run agent:parity`

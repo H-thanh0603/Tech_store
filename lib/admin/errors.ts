@@ -3,6 +3,7 @@ const MESSAGES: Record<string, string> = {
   FORBIDDEN: 'Tài khoản không có quyền thực hiện thao tác này.',
   VALIDATION_ERROR: 'Thông tin không hợp lệ. Kiểm tra lại các trường.',
   NOT_FOUND: 'Không tìm thấy dữ liệu.',
+  ALREADY_DECIDED: 'Yêu cầu trả hàng đã được xử lý. Kiểm tra lịch sử giao dịch trước khi thao tác tiếp.',
   SLUG_TAKEN: 'Slug đã được dùng. Chọn slug khác.',
   SKU_TAKEN: 'SKU đã tồn tại.',
   INVALID_TRANSITION: 'Không thể chuyển trạng thái đơn theo hướng này.',

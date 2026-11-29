@@ -64,6 +64,22 @@ Free Supabase projects **pause** after inactivity. Unpause in dashboard before d
 2. TOTP bị lộ/mất → Admin khác đặt lại MFA trong `/admin/settings`.
 3. Supabase service role bị lộ → rotate key, update Vercel và redeploy. Không đặt service role trong `NEXT_PUBLIC_*`.
 
+### Key inventory (Q20) — cập nhật mỗi lần xoay
+
+| Key | Lưu ở | Xoay khi | Hạn tiếp theo |
+|---|---|---|---|
+| `SUPABASE_SERVICE_ROLE_KEY` | Vercel prod env + password manager | Lộ / nhân sự rời / 180 ngày | +180d từ launch |
+| `ADMIN_SECRET` (legacy admin auth) | Vercel prod env | 180 ngày | +180d từ launch |
+| `ASSISTANT_STAGING_SECRET` | Vercel prod env | Lộ / 180 ngày | +180d từ launch |
+| `VNPAY_SECRET` (+ `VNPAY_SECRET_PREVIOUS` giữ 24–48h khi xoay) | Vercel prod env | Lộ / 180 ngày | +180d từ launch |
+| `CRON_SECRET` | Vercel prod env + GitHub Secrets | Lộ / 180 ngày | +180d từ launch |
+| `TOKEN_PEPPER` | Vercel prod env | Hạn chế xoay (làm mất hiệu lực token hash cũ) — chỉ khi lộ, kèm dual-read migration | Khi lộ |
+| `RESEND_API_KEY` | Vercel prod env | Lộ / 180 ngày | +180d từ launch |
+| `BACKUP_PASSPHRASE` | GitHub Secrets + password manager (KHÔNG trong repo) | Lộ / 365 ngày | +365d từ launch |
+| Agent tokens `tsa_*` | DB (hash HMAC) | Thu hồi theo token, không xoay pepper | — |
+
+Quy trình xoay: tạo mới → cập nhật Vercel/GitHub Secrets → redeploy → xác minh `/api/health?check=config` + smoke → thu hồi cũ. Ghi ngày xoay vào bảng trên.
+
 ---
 
 ## Rollback
@@ -109,8 +125,8 @@ Then redeploy app if env project ref changed.
 - **Monitor workflow** (`.github/workflows/monitor.yml`, cron 15 phút):
   - Ping `${PROD_BASE_URL}/api/health` + render storefront → fail = GitHub email/notification.
   - `supabase migration list` so local vs remote — phát hiện migration drift.
-  - Backup tuần (thứ 2): `supabase db dump` upload artifact giữ 90 ngày, kèm **restore proof** — dump được nạp lại vào Postgres scratch và kiểm tra schema không rỗng.
   - Cần secrets: `PROD_BASE_URL`, `SUPABASE_DB_URL`.
+- **Backup workflow** chạy lúc 03:00 UTC hằng ngày. Quy trình chỉ lưu artifact mã hóa sau khi khôi phục thử thành công. Xem [hướng dẫn sao lưu](BACKUP.md).
 - Vercel deployment emails / dashboard
 - Supabase project status
 
@@ -118,11 +134,6 @@ Alert checkout/RPC error chi tiết: xem Supabase Dashboard → Logs → API (fi
 
 ### Restore thủ công khi sự cố
 
-```bash
-# Tải artifact backup mới nhất từ GitHub Actions → Monitor → backup job
-gunzip -c backup.sql.gz | psql "$SUPABASE_DB_URL"
-```
-
-Chỉ restore vào DB trống hoặc sau khi xác nhận forward-fix không khả thi. Dump không chứa storage objects.
+Tải artifact từ lần chạy **Backup** thành công gần nhất và thực hiện [quy trình khôi phục vào dự án mới](BACKUP.md#khôi-phục-vào-một-dự-án-supabase-mới).
 
 No paid APM in M6.

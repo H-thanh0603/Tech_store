@@ -32,14 +32,14 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",
-    "@sentry/nextjs": "^10.72.0",
+    "@sentry/nextjs": "10.76.2",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "^2.110.8",
-    "next": "^16.3.4",
+    "next": "16.4.5",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "recharts": "^3.10.0",
-    "zod": "^4.4.3"
+    "zod": "4.6.6"
   },
   "devDependencies": {
     "@lhci/cli": "^0.15.1",
@@ -52,7 +52,7 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "eslint": "^9.0.0",
-    "eslint-config-next": "^16.3.4",
+    "eslint-config-next": "16.4.5",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.22",
     "supabase": "^2.114.0",
@@ -62,7 +62,7 @@
   },
   "allowScripts": {
     "esbuild@0.28.1": true,
-    "sharp@0.35.3": true,
+    "sharp@0.35.6": true,
     "unrs-resolver@1.12.2": true
   }
 }

@@ -2,7 +2,7 @@
 
 ## Recommendation for TechStore
 
-**Use Vercel for the Next.js app. Use Supabase for the database. Do not use Render for the storefront in M6.**
+**Use Vercel for the Next.js app and Supabase for the database.** Vercel Hobby is for personal or non-commercial use. Commercial use on Vercel requires Pro or Enterprise. [Vercel Fair Use](https://vercel.com/docs/limits/fair-use-guidelines#commercial-usage)
 
 ```
 Browser → Vercel (Next.js App Router)
@@ -15,11 +15,10 @@ Browser → Vercel (Next.js App Router)
 | Criterion | Vercel | Render |
 |-----------|--------|--------|
 | Next.js App Router | Native, zero-config | Node web service / Docker; more setup |
-| Middleware / Edge | First-class | Limited / different model |
+| Next.js Proxy | Integrated | Works when self-hosting the Next.js server |
 | `next/image` | Optimized on platform | Self-host or disable optimisations |
 | Preview deploys | Automatic per PR | Manual / extra service |
-| Free tier fit | Hobby + GitHub import | Free web services sleep (cold start) |
-| Best for this repo | **Yes** | Background workers later, not storefront |
+| Personal demo | Hobby + GitHub import | Free web services sleep (cold start) |
 
 ## When Render would make sense later
 
@@ -31,4 +30,4 @@ For a pure Next.js storefront + admin demo, Render adds cold starts and image co
 
 ## Supabase (not optional in this architecture)
 
-Local Docker Supabase is for development. Production/demo cloud project receives the same migrations under `supabase/migrations/`.
+Local Docker Supabase is for development. Production and demo cloud projects receive the same migrations under `supabase/migrations/`. Production uses merchant catalog data and a separate project. See [deployment steps](DEPLOY.md) for configuration and checks.

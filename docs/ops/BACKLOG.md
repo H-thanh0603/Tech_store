@@ -82,9 +82,7 @@ khi đơn thanh toán qua VNPay (`components/admin/returns-table.tsx`) —
 nhân viên không còn tưởng bấm duyệt là đã hoàn tiền. Test:
 `tests/ui/returns-table.test.tsx`.
 
-**Khi nào cần tự động:** > 20 refund/tháng hoặc thuê nhân viên riêng xử
-lý CSKH. Tự động: 1-2 ngày, `lib/commerce/vnpay.ts` thêm
-`refundTransaction()`, RPC gọi với verified actor.
+Xem xét tự động hóa khi số yêu cầu làm chậm vận hành. Cần tạo yêu cầu idempotent trước khi gửi, kiểm tra chữ ký phản hồi và đối soát trạng thái cổng trước khi thử lại.
 
 ### B3. CSV import 1 dòng = 1 variant mặc định
 
@@ -163,9 +161,7 @@ theo quy định thuế VN nếu đăng ký kinh doanh có phát hành hóa đơ
 - **Khung carrier GHN/GHTK** (`lib/shipping/`): env-gated, mock flagged
   `isMock` khi chưa có key; `orders` thêm `carrier/tracking_code/ship_state`
   (migration `202609130002`). Live quote cần mapping mã địa chỉ hãng.
-- **Khung refund VNPay** (`lib/commerce/vnpay-refund.ts` + bảng
-  `payment_refunds`, migration `202609130003`): chưa key thì receipt mock,
-  luồng duyệt tay giữ nguyên.
+- **Lịch sử hoàn VNPay** trong bảng `payment_refunds` từ migration `202609130003` được giữ để đối soát. Quy trình hiện tại ghi khoản đã hoàn vào quyết định trả hàng bằng thao tác của nhân viên.
 - **Hóa đơn nội bộ** (`lib/billing/invoice.ts` + bảng `invoices`, migration
   `202609130004`): đánh số `INV-YYYYMMDD-######`, tách VAT 10%; e-invoice
   nhà cung cấp (Viettel/MISA) vẫn là scope mới.
