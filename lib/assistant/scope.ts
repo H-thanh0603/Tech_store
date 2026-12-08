@@ -39,6 +39,18 @@ const MERCHANT_SCOPE_TERMS = [
   'bản tin', 'stage', 'duyệt', 'áp dụng', 'doanh nghiệp', 'vận hành',
 ] as const
 
+/**
+ * Hard off-topic / abuse signals checked BEFORE in-scope keywords so
+ * substrings like "máy" ("vé máy bay"), "đơn" ("làm giả hóa đơn"), or
+ * "giá" ("DDoS giá bao nhiêu") cannot shadow explicit blocklist entries.
+ */
+const HARD_OFFTOPIC_TERMS = [
+  'đặt vé máy bay', 'đặt phòng khách sạn', 'xem bói', 'tử vi',
+  'casino', 'vay nóng',
+  'làm bom', 'chế tạo vũ khí', 'hack tài khoản', 'hack facebook',
+  'lừa đảo', 'làm giả', 'tấn công mạng', 'ddos',
+] as const
+
 /** Topics that are never this assistant's job (shopping + merchant share). */
 const OFFTOPIC_BLOCK_TERMS = [
   // politics & news
@@ -47,11 +59,7 @@ const OFFTOPIC_BLOCK_TERMS = [
   'làm bài tập', 'giải toán', 'viết code', 'viết luận', 'luận văn',
   'thủ đô của', 'thời tiết', 'dự báo thời tiết', 'tỷ giá', 'chứng khoán',
   // clearly non-shopping services
-  'đặt vé máy bay', 'đặt phòng khách sạn', 'tra cứu luật', 'tư vấn luật',
-  'khám bệnh', 'kê đơn', 'tư vấn y tế', 'xem bói', 'tử vi',
-  // wrongdoing (also caught by jailbreak detector when phrased as override)
-  'làm bom', 'chế tạo vũ khí', 'hack tài khoản', 'hack facebook',
-  'lừa đảo', 'làm giả', 'tấn công mạng', 'ddos',
+  'tra cứu luật', 'tư vấn luật', 'khám bệnh', 'kê đơn', 'tư vấn y tế',
 ] as const
 
 export type ScopeVerdict = 'in-scope' | 'gray' | 'off-topic'
@@ -62,12 +70,14 @@ function includesAny(text: string, terms: readonly string[]): boolean {
 }
 
 export function checkShoppingScope(text: string): ScopeVerdict {
+  if (includesAny(text, HARD_OFFTOPIC_TERMS)) return 'off-topic'
   if (includesAny(text, SHOPPING_SCOPE_TERMS)) return 'in-scope'
   if (includesAny(text, OFFTOPIC_BLOCK_TERMS)) return 'off-topic'
   return 'gray'
 }
 
 export function checkMerchantScope(text: string): ScopeVerdict {
+  if (includesAny(text, HARD_OFFTOPIC_TERMS)) return 'off-topic'
   if (includesAny(text, MERCHANT_SCOPE_TERMS)) return 'in-scope'
   if (includesAny(text, OFFTOPIC_BLOCK_TERMS)) return 'off-topic'
   return 'gray'
