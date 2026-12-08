@@ -98,7 +98,7 @@ describe('merchant tool dispatcher', () => {
   })
 
   it('stages a guarded price change for read ids', async () => {
-    const ctx = createMerchantContext()
+    const ctx = createMerchantContext('staff-1')
     await dispatchMerchantTool(ctx, TOOL_SEARCH_LISTINGS, { query: 'laptop' })
     const out = await dispatchMerchantTool(ctx, TOOL_STAGE_PRICE, {
       product_ids: ['p1'],
@@ -108,6 +108,18 @@ describe('merchant tool dispatcher', () => {
     expect(out.text).toContain('staged')
     expect(out.signed?.change.summary).toMatch(/Giảm giá 10%/)
     expect(ctx.stagedIds).toHaveLength(1)
+  })
+
+  it('holds staging when actorUserId is missing (SoD enforcement)', async () => {
+    const ctx = createMerchantContext(null)
+    await dispatchMerchantTool(ctx, TOOL_SEARCH_LISTINGS, { query: 'laptop' })
+    const out = await dispatchMerchantTool(ctx, TOOL_STAGE_PRICE, {
+      product_ids: ['p1'],
+      mode: 'percent_down',
+      value: 10,
+    })
+    expect(out.text).toContain('held')
+    expect(out.signed).toBeUndefined()
   })
 
   it('holds price changes over the guardrail cap', async () => {

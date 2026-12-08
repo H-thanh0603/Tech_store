@@ -50,7 +50,7 @@ async function auditHeld(kind: string, violations: string[], actorUserId: string
   }
 }
 
-async function persist(actorUserId: string | null, change: StagedChange): Promise<StageResult> {
+async function persist(actorUserId: string, change: StagedChange): Promise<StageResult> {
   const signed = signChange(change)
   try {
     await recordStaged(signed, actorUserId)
@@ -85,7 +85,7 @@ export async function stagePublish(
   target: PublishAction['target'],
   productIds: string[],
   note: string | null,
-  actorUserId: string | null = null,
+  actorUserId: string,
 ): Promise<StageResult> {
   const ids = [...new Set(productIds)].slice(0, 50)
   const action: PublishAction = { kind: 'publish', target, productIds: ids }
@@ -120,10 +120,13 @@ export async function stagePrice(
   mode: PriceAction['mode'],
   value: number,
   note: string | null,
-  actorUserId: string | null = null,
+  actorUserId: string,
 ): Promise<StageResult> {
   const ids = [...new Set(productIds)].slice(0, 50)
-  const action: PriceAction = { kind: 'price', productIds: ids, mode, value }
+  const action: PriceAction =
+    mode === 'set_sale_off'
+      ? { kind: 'price', productIds: ids, mode: 'set_sale_off' }
+      : { kind: 'price', productIds: ids, mode, value }
   const live = await liveStates(ids)
   const check = checkGuardrails(action, live)
   if (!check.ok) {
@@ -163,7 +166,7 @@ export async function stageStock(
   productIds: string[],
   quantity: number,
   note: string | null,
-  actorUserId: string | null = null,
+  actorUserId: string,
 ): Promise<StageResult> {
   const ids = [...new Set(productIds)].slice(0, 50)
   const action: StockAction = { kind: 'stock', productIds: ids, quantity }

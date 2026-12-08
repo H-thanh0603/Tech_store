@@ -96,6 +96,7 @@ export interface ListingHit {
   isPublished: boolean
   isArchived: boolean
   minPrice: number | null
+  minRegularPrice?: number | null
   totalAvailable: number | null
 }
 
@@ -120,6 +121,7 @@ export async function getListing(productId: string): Promise<ListingDetail | nul
   const detail = await getAdminProduct(productId.trim().slice(0, 80))
   if (!detail) return null
   const prices = detail.variants.map((v) => (v.salePrice ?? v.regularPrice))
+  const regularPrices = detail.variants.map((v) => v.regularPrice)
   return {
     product_id: detail.id,
     name: detail.name,
@@ -127,6 +129,7 @@ export async function getListing(productId: string): Promise<ListingDetail | nul
     isPublished: detail.isPublished,
     isArchived: detail.isArchived,
     minPrice: prices.length > 0 ? Math.min(...prices) : null,
+    minRegularPrice: regularPrices.length > 0 ? Math.min(...regularPrices) : null,
     totalAvailable: detail.variants.reduce((sum, v) => sum + Math.max(v.available, 0), 0),
     variants: detail.variants.map((v) => ({
       id: v.id,
@@ -148,6 +151,7 @@ export async function liveStates(productIds: string[]): Promise<Map<string, Live
       productId: d.product_id,
       name: d.name,
       minPrice: d.minPrice ?? 0,
+      regularPrice: d.minRegularPrice ?? d.minPrice ?? 0,
       availableStock: d.totalAvailable ?? 0,
     })
   }

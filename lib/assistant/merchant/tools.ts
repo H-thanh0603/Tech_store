@@ -316,6 +316,14 @@ export async function dispatchMerchantTool(
             text: fencePayload({ result: 'invalid_args', hint: 'quantity phải là số nguyên ≥ 0.' }),
           }
         }
+        if (!ctx.actorUserId) {
+          return {
+            text: fencePayload({
+              result: 'held',
+              violations: ['Thiếu danh tính nhân viên để stage change (cần phiên đăng nhập hợp lệ).'],
+            }),
+          }
+        }
         const staged =
           name === TOOL_STAGE_PUBLISH
             ? await stagePublish(

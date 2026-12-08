@@ -2,7 +2,13 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { requireAdminSession } from '@/lib/admin/auth'
-import { getStagedById, getStagedDecisionMeta, markStagedDecided } from '@/lib/assistant/merchant/ledger'
+import {
+  claimStagedForApply,
+  getStagedById,
+  getStagedDecisionMeta,
+  markStagedDecided,
+  releaseStagedClaim,
+} from '@/lib/assistant/merchant/ledger'
 import { applySignedChange } from '@/lib/assistant/merchant/stage'
 
 const bodySchema = z.object({
@@ -69,7 +75,13 @@ export async function POST(request: Request) {
   }
 
   if (parsed.data.decision === 'discard') {
-    await markStagedDecided(signed.change.id, 'discarded', session.userId)
+    const discarded = await markStagedDecided(signed.change.id, 'discarded', session.userId)
+    if (!discarded) {
+      return NextResponse.json(
+        { ok: false, code: 'ALREADY_DECIDED', message: 'Change đã được xử lý trước đó.' },
+        { status: 409 },
+      )
+    }
     return NextResponse.json({ ok: true, message: 'Đã bỏ change.' })
   }
 
@@ -86,8 +98,25 @@ export async function POST(request: Request) {
     )
   }
 
-  const result = await applySignedChange(signed)
+  // Atomic CAS claim (`staged -> applying`) BEFORE executing live mutations so
+  // concurrent approvals can never double-apply relative price/stock edits.
+  const claimed = await claimStagedForApply(signed.change.id, session.userId)
+  if (!claimed) {
+    return NextResponse.json(
+      { ok: false, code: 'ALREADY_DECIDED', message: 'Change đang được áp dụng hoặc đã được xử lý trước đó.' },
+      { status: 409 },
+    )
+  }
+
+  let result: Awaited<ReturnType<typeof applySignedChange>>
+  try {
+    result = await applySignedChange(signed)
+  } catch (error) {
+    await releaseStagedClaim(signed.change.id, session.userId)
+    throw error
+  }
   if (!result.ok) {
+    await releaseStagedClaim(signed.change.id, session.userId)
     return NextResponse.json({ ok: false, message: result.message }, { status: 422 })
   }
   await markStagedDecided(signed.change.id, 'applied', session.userId)

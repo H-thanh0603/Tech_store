@@ -4,7 +4,7 @@
  * returns a signed envelope. Apply re-validates before executing.
  */
 
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto'
 
 import { merchantConfig } from './config'
 
@@ -17,13 +17,19 @@ export interface PublishAction {
   productIds: string[]
 }
 
-export interface PriceAction {
-  kind: 'price'
-  productIds: string[]
-  mode: 'percent_up' | 'percent_down' | 'set_sale_off'
-  /** Percent 1..100 for percent_*; ignored for set_sale_off. */
-  value: number
-}
+export type PriceAction =
+  | {
+      kind: 'price'
+      productIds: string[]
+      mode: 'percent_up' | 'percent_down'
+      /** Percent 1..100 for percent_*. */
+      value: number
+    }
+  | {
+      kind: 'price'
+      productIds: string[]
+      mode: 'set_sale_off'
+    }
 
 export interface StockAction {
   kind: 'stock'
@@ -40,15 +46,18 @@ export interface StagedItemPreview {
   after: string
 }
 
-export interface StagedChange {
+interface StagedChangeBase {
   id: string
-  kind: StagedKind
   summary: string
   note: string | null
-  action: StagedAction
   items: StagedItemPreview[]
   createdAt: string
 }
+
+export type StagedChange =
+  | (StagedChangeBase & { kind: 'publish'; action: PublishAction })
+  | (StagedChangeBase & { kind: 'price'; action: PriceAction })
+  | (StagedChangeBase & { kind: 'stock'; action: StockAction })
 
 export interface GuardrailCheck {
   ok: boolean
@@ -61,6 +70,8 @@ export interface LiveItemState {
   name: string
   /** Current minimum (sale-or-regular) price across active variants. */
   minPrice: number
+  /** Current minimum regular (non-sale) price across active variants, for set_sale_off delta checks. */
+  regularPrice?: number
   availableStock: number
 }
 
@@ -69,8 +80,12 @@ function pctChange(before: number, after: number): number {
   return (Math.abs(after - before) / before) * 100
 }
 
-export function projectedPrice(before: number, action: PriceAction): number | null {
-  if (action.mode === 'set_sale_off') return before
+export function projectedPrice(
+  before: number,
+  action: PriceAction,
+  regularPrice?: number,
+): number | null {
+  if (action.mode === 'set_sale_off') return regularPrice ?? before
   if (!Number.isFinite(action.value) || action.value <= 0 || action.value > 100) return null
   const factor = action.value / 100
   return action.mode === 'percent_up' ? before * (1 + factor) : before * (1 - factor)
@@ -102,7 +117,7 @@ export function checkGuardrails(
     for (const id of ids) {
       const state = live.get(id)
       if (!state) continue
-      const after = projectedPrice(state.minPrice, action)
+      const after = projectedPrice(state.minPrice, action, state.regularPrice)
       if (after === null || after < 0) {
         violations.push(`Giá sau thay đổi của ${state.name} không hợp lệ.`)
         continue
@@ -184,9 +199,6 @@ export function verifySignedChange(signed: SignedChange): boolean {
   }
 }
 
-let sequence = 0
-
 export function nextChangeId(): string {
-  sequence += 1
-  return `chg-${Date.now().toString(36)}-${sequence.toString().padStart(3, '0')}`
+  return `chg-${Date.now().toString(36)}-${randomUUID().replace(/-/g, '').slice(0, 12)}`
 }
