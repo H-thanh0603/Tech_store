@@ -9,10 +9,11 @@ import { AdminPagination } from '@/components/admin/ui/pagination'
 import { PermissionDeniedState } from '@/components/admin/ui/permission-denied-state'
 import {
   listAdminInventory,
+  listBrands,
+  listCategories,
   listInventoryAdjustments,
   listStoreInventory,
-} from '@/lib/admin/catalog-queries'
-import { listBrands, listCategories } from '@/lib/admin/queries'
+} from '@/lib/admin/catalog'
 import { isForbidden, requireAdminModule } from '@/lib/admin/require-admin'
 
 function buildInventoryQuery(parts: Record<string, string | number | undefined>): string {

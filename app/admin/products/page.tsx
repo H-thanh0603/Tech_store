@@ -13,7 +13,7 @@ import {
   parseProductListParams,
 } from '@/lib/admin/product-search-params'
 import { isForbidden, requireAdminModule } from '@/lib/admin/require-admin'
-import { listAdminProducts, listBrands, listCategories } from '@/lib/admin/queries'
+import { listAdminProducts, listBrands, listCategories } from '@/lib/admin/catalog'
 
 export default async function AdminProductsPage({
   searchParams,

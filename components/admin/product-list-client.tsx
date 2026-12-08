@@ -12,7 +12,7 @@ import {
   bulkSetStock,
   bulkUpdateProducts,
   setProductArchiveState,
-} from '@/lib/admin/product-actions'
+} from '@/lib/admin/products'
 import { formatPrice } from '@/lib/format'
 import type { AdminProductListItem } from '@/lib/admin/types'
 import { useToast } from '@/components/admin/ui/toast-provider'

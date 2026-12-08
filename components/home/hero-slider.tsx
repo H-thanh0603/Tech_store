@@ -75,12 +75,16 @@ export function HeroSlider({ slides, autoPlayIntervalMs = 4500 }: HeroSliderProp
   }, [total, isPaused, autoPlayIntervalMs, nextSlide])
 
   const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.targetTouches[0].clientX
+    const touch = e.targetTouches[0]
+    if (!touch) return
+    touchStartX.current = touch.clientX
     touchEndX.current = null
   }
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    touchEndX.current = e.targetTouches[0].clientX
+    const touch = e.targetTouches[0]
+    if (!touch) return
+    touchEndX.current = touch.clientX
   }
 
   const handleTouchEnd = () => {

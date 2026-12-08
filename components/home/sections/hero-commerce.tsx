@@ -60,7 +60,7 @@ export function HeroCommerceSection({ section, context }: SectionProps) {
 
   const usedHrefs = new Set<string>([href])
   const usedImages = new Set<string>()
-  if (slides[0].imageUrl) {
+  if (slides[0]?.imageUrl) {
     usedImages.add(slides[0].imageUrl)
   }
 

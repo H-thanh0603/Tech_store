@@ -6,7 +6,7 @@ import { FilterBar } from '@/components/admin/ui/filter-bar'
 import { PageHeader } from '@/components/admin/ui/page-header'
 import { AdminPagination } from '@/components/admin/ui/pagination'
 import { PermissionDeniedState } from '@/components/admin/ui/permission-denied-state'
-import { listAdminCustomers } from '@/lib/admin/queries'
+import { listAdminCustomers } from '@/lib/admin/customers'
 import { isForbidden, requireAdminModule } from '@/lib/admin/require-admin'
 import { formatPrice } from '@/lib/format'
 
