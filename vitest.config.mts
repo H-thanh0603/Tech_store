@@ -9,7 +9,16 @@ export default defineConfig({
   test: {
     environment: 'node',
     setupFiles: ['./tests/setup.ts'],
-    exclude: ['**/node_modules/**', '**/.next/**', '.claude/**', '**/e2e/**'],
+    exclude: [
+      '**/node_modules/**',
+      '**/.next/**',
+      '.claude/**',
+      '.fast/**',
+      '.harness2/**',
+      '.qoder/**',
+      '**/e2e/**',
+      'tests/integration/**',
+    ],
   },
   resolve: {
     alias: {

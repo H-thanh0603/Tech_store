@@ -108,7 +108,7 @@ export async function importProductsCsv(input: string): Promise<ProductImportSum
   }
 
   // Validate each row first so we can collect every error, not just the first.
-  const validated: z.infer<typeof csvRowSchema>[] = []
+  const validatedEntries: Array<{ rowNum: number; data: z.infer<typeof csvRowSchema> }> = []
   const rejected: { row: number; reason: string }[] = []
   dataRows.forEach((raw, idx) => {
     const parsed = csvRowSchema.safeParse(raw)
@@ -120,16 +120,16 @@ export async function importProductsCsv(input: string): Promise<ProductImportSum
       })
       return
     }
-    validated.push(parsed.data)
+    validatedEntries.push({ rowNum: idx + 2, data: parsed.data })
   })
 
-  if (validated.length === 0) {
+  if (validatedEntries.length === 0) {
     return { total: dataRows.length, inserted: 0, updated: 0, variantsUpserted: 0, rejected, durationMs: Date.now() - start }
   }
 
   // Resolve category / brand slugs in one round-trip each.
-  const categorySlugs = Array.from(new Set(validated.map((r) => r.category_slug)))
-  const brandSlugs = Array.from(new Set(validated.map((r) => r.brand_slug)))
+  const categorySlugs = Array.from(new Set(validatedEntries.map((r) => r.data.category_slug)))
+  const brandSlugs = Array.from(new Set(validatedEntries.map((r) => r.data.brand_slug)))
 
   const [{ data: categories }, { data: brands }] = await Promise.all([
     db.from('categories').select('id, slug').in('slug', categorySlugs),
@@ -139,18 +139,18 @@ export async function importProductsCsv(input: string): Promise<ProductImportSum
   const categoryBySlug = new Map((categories ?? []).map((c) => [String(c.slug), String(c.id)]))
   const brandBySlug = new Map((brands ?? []).map((b) => [String(b.slug), String(b.id)]))
 
-  for (let i = validated.length - 1; i >= 0; i -= 1) {
-    const r = validated[i]
+  const validated: z.infer<typeof csvRowSchema>[] = []
+  for (const entry of validatedEntries) {
+    const r = entry.data
     if (!categoryBySlug.has(r.category_slug)) {
-      rejected.push({ row: i + 2, reason: `category_slug không tồn tại: ${r.category_slug}` })
-      validated.splice(i, 1)
+      rejected.push({ row: entry.rowNum, reason: `category_slug không tồn tại: ${r.category_slug}` })
       continue
     }
     if (!brandBySlug.has(r.brand_slug)) {
-      rejected.push({ row: i + 2, reason: `brand_slug không tồn tại: ${r.brand_slug}` })
-      validated.splice(i, 1)
+      rejected.push({ row: entry.rowNum, reason: `brand_slug không tồn tại: ${r.brand_slug}` })
       continue
     }
+    validated.push(r)
   }
 
   if (validated.length === 0) {
