@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+set -eu
+
+# Block staging secrets, session dumps, local CLI configs, or native build outputs
+# using the single shared policy in scripts/blocked-paths.json.
+node -e '
+import { execFileSync } from "node:child_process";
+import { isBlockedTrackedPath } from "./scripts/check-secret-hygiene.mjs";
+
+const staged = execFileSync("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z"], { encoding: "utf8" })
+  .split("\0")
+  .filter(Boolean);
+
+const blocked = staged.filter((file) => isBlockedTrackedPath(file));
+if (blocked.length > 0) {
+  console.error("pre-commit blocked forbidden path(s): " + blocked.join(", "));
+  process.exit(1);
+}
+' --input-type=module
+
+node scripts/check-secret-hygiene.mjs

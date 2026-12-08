@@ -1,0 +1,29 @@
+{
+  "forbiddenPathPatterns": [
+    { "pattern": "deploy-secrets|_vercel_.*\\.json|_deploy_.*\\.json", "flags": "i" },
+    { "pattern": "\\.bak$", "flags": "i" },
+    { "pattern": "(^|/)admin-storage-state\\.json$", "flags": "i" },
+    { "pattern": "(^|/)\\.admin-auth\\.json$", "flags": "i" },
+    { "pattern": "(^|/)recovery-codes\\.txt$", "flags": "i" },
+    { "pattern": "(^|/)\\.admin-e2e-mfa-secret$", "flags": "i" },
+    { "pattern": "^\\.fast/(target|lib|cpuprof)/", "flags": "" },
+    { "pattern": "^\\.fast/backup\\.lock$", "flags": "" },
+    { "pattern": "^\\.harness2/runs/", "flags": "" },
+    { "pattern": "^\\.(qoder|claude)/settings\\.local\\.json$", "flags": "i" },
+    { "pattern": "^\\.impeccable/", "flags": "" }
+  ],
+  "envFilePattern": { "pattern": "(^|/)\\.env[^/]*$", "flags": "i" },
+  "envTemplatePattern": { "pattern": "(^|/)\\.env[^/]*\\.(example|template|sample)$", "flags": "i" },
+  "requiredGitignoreEntries": [
+    ".env*",
+    "*.bak",
+    "admin-storage-state.json",
+    "recovery-codes.txt",
+    ".admin-e2e-mfa-secret",
+    ".fast/target/",
+    ".fast/lib/",
+    ".fast/cpuprof/",
+    ".harness2/runs/",
+    ".qoder/"
+  ]
+}
