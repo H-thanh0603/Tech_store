@@ -142,7 +142,9 @@ export async function processPendingNotifications(batchSize = 20): Promise<{
   })
   if (claimError) throw claimError
 
-  const claimedRows: OutboxRow[] = Array.isArray(rows) ? rows.filter(isOutboxRow) : []
+  const claimedRows: OutboxRow[] = Array.isArray(rows)
+    ? (rows as unknown[]).filter(isOutboxRow)
+    : []
   for (const row of claimedRows) {
     // Q88: stop hammering a dead provider — the rest stay pending/processing
     // for the next cron run (Q86: `failed` rows are the dead-letter set,

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { requireAdminSession, type AdminSession } from '@/lib/admin/auth'
 import { adminUserMessage } from '@/lib/admin/errors'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 import type { AdminActionState } from '@/lib/admin/types'
 import { couponUpsertSchema } from '@/lib/admin/validation'
 
@@ -40,7 +41,7 @@ async function writeAudit(
       action,
       entity_type: 'coupon',
       entity_id: entityId,
-      payload,
+      payload: payload as NonNullable<Json>,
       actor_label: actor.actorLabel,
       actor_user_id: actor.userId,
     })

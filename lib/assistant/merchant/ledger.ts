@@ -5,6 +5,7 @@
  */
 
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 
 import type {
   PriceAction,
@@ -66,8 +67,8 @@ export async function recordStaged(signed: SignedChange, actorUserId: string): P
     kind: signed.change.kind,
     summary: signed.change.summary,
     note: signed.change.note,
-    action: signed.change.action,
-    items: signed.change.items,
+    action: signed.change.action as unknown as NonNullable<Json>,
+    items: signed.change.items as unknown as NonNullable<Json>,
     signature: signed.signature,
     status: 'staged',
     created_by: actorUserId,

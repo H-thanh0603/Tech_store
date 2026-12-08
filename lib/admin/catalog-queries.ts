@@ -100,10 +100,10 @@ export async function listAdminInventory(filter?: {
   pageSize?: number
 }): Promise<InventoryListResult> {
   const { data, error } = await getSupabaseAdminClient().rpc('admin_list_inventory', {
-    p_search: filter?.q || null,
+    p_search: filter?.q || undefined,
     p_stock: filter?.stock ?? 'all',
-    p_category_id: filter?.categoryId || null,
-    p_brand_id: filter?.brandId || null,
+    p_category_id: filter?.categoryId || undefined,
+    p_brand_id: filter?.brandId || undefined,
     p_sort: filter?.sort ?? 'updated_at',
     p_sort_dir: filter?.dir ?? 'desc',
     p_page: filter?.page ?? 1,

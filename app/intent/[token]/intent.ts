@@ -37,7 +37,7 @@ export async function getIntentByToken(token: string): Promise<OrderIntent | nul
     await supabase.from('agent_order_intents').update({ status: 'expired', decided_at: new Date().toISOString() }).eq('id', data.id)
     return {
       id: data.id,
-      items: data.items as IntentItem[],
+      items: data.items as unknown as IntentItem[],
       status: 'expired',
       expiresAt: data.expires_at,
       agentName: (data.agent_tokens as unknown as { name: string }).name,
@@ -46,7 +46,7 @@ export async function getIntentByToken(token: string): Promise<OrderIntent | nul
 
   return {
     id: data.id,
-    items: data.items as IntentItem[],
+    items: data.items as unknown as IntentItem[],
     status: data.status as OrderIntent['status'],
     expiresAt: data.expires_at,
     agentName: (data.agent_tokens as unknown as { name: string }).name,

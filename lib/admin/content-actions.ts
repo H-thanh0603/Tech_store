@@ -11,6 +11,7 @@ import {
 } from '@/lib/admin/content-validation'
 import { adminUserMessage } from '@/lib/admin/errors'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 import type { AdminActionState } from '@/lib/admin/types'
 
 function fail(code: string, fieldErrors?: Record<string, string[] | undefined>): AdminActionState {
@@ -72,7 +73,7 @@ export async function upsertHomepageSection(_prev: AdminActionState, formData: F
   const value = parsed.data
   const payload = {
     section_key: value.sectionKey, section_type: value.sectionType, title: value.title ?? null,
-    subtitle: value.subtitle ?? null, eyebrow: value.eyebrow ?? null, config: value.config,
+    subtitle: value.subtitle ?? null, eyebrow: value.eyebrow ?? null, config: value.config as NonNullable<Json>,
     sort_order: value.sortOrder, is_active: value.isActive,
   }
   const query = value.id
@@ -123,7 +124,7 @@ async function writeAudit(
       action,
       entity_type: entityType,
       entity_id: entityId,
-      payload,
+      payload: payload as NonNullable<Json>,
       actor_label: actor.actorLabel,
       actor_user_id: actor.userId,
     })

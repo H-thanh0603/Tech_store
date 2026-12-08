@@ -54,7 +54,7 @@ export async function handleVnpayCallback(
     p_order_code: orderCode,
     p_vnp_transaction_no: searchParams.vnp_TransactionNo ?? '',
     p_vnp_amount: amount,
-    p_vnp_pay_date: /^[0-9]{14}$/.test(payDate) ? payDate : null,
+    p_vnp_pay_date: /^[0-9]{14}$/.test(payDate) ? payDate : undefined,
   })
   if (error) {
     console.error('[vnpay] payment confirmation RPC failed', error.code)

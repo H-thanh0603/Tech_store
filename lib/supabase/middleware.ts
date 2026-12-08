@@ -1,6 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+import type { Database } from '@/lib/supabase/database.types'
+
 /** Refresh customer auth cookies on each matched request. */
 export async function updateSession(request: NextRequest, requestHeaders?: Headers) {
   const nextRequest = requestHeaders ? { headers: requestHeaders } : undefined
@@ -10,7 +12,7 @@ export async function updateSession(request: NextRequest, requestHeaders?: Heade
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) return response
 
-  const supabase = createServerClient(url, key, {
+  const supabase = createServerClient<Database>(url, key, {
     cookies: {
       getAll() {
         return request.cookies.getAll()

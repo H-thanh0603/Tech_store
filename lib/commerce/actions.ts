@@ -46,15 +46,40 @@ function revalidateCart() {
   revalidatePath('/products')
 }
 
-async function mutate(
-  rpcName: 'cart_add_item' | 'cart_update_item' | 'cart_remove_item' | 'cart_apply_coupon',
-  args: Record<string, string | number>,
+type CartRpcMap = {
+  cart_add_item: { p_variant_id: string; p_quantity: number }
+  cart_update_item: { p_item_id: string; p_quantity: number }
+  cart_remove_item: { p_item_id: string }
+  cart_apply_coupon: { p_code: string }
+}
+
+async function mutate<K extends keyof CartRpcMap>(
+  rpcName: K,
+  args: CartRpcMap[K],
 ): Promise<ActionState> {
-  const { data, error } = await getSupabaseServerClient().rpc(rpcName, {
-    p_cart_token_hash: await getCartTokenHash(),
-    ...args,
-  })
-  const state = rpcState(data as RpcResult | null, error)
+  const tokenHash = await getCartTokenHash()
+  const db = getSupabaseServerClient()
+  const res =
+    rpcName === 'cart_add_item'
+      ? await db.rpc('cart_add_item', {
+          p_cart_token_hash: tokenHash,
+          ...(args as CartRpcMap['cart_add_item']),
+        })
+      : rpcName === 'cart_update_item'
+        ? await db.rpc('cart_update_item', {
+            p_cart_token_hash: tokenHash,
+            ...(args as CartRpcMap['cart_update_item']),
+          })
+        : rpcName === 'cart_remove_item'
+          ? await db.rpc('cart_remove_item', {
+              p_cart_token_hash: tokenHash,
+              ...(args as CartRpcMap['cart_remove_item']),
+            })
+          : await db.rpc('cart_apply_coupon', {
+              p_cart_token_hash: tokenHash,
+              ...(args as CartRpcMap['cart_apply_coupon']),
+            })
+  const state = rpcState(res.data as RpcResult | null, res.error)
   if (state.ok) {
     revalidateCart()
   }
@@ -179,7 +204,7 @@ export async function checkoutAction(_: ActionState, formData: FormData): Promis
     p_order_access_token_hash: await hashToken(rawAccessToken),
     p_customer: parsed.data,
     p_payment_method: parsed.data.paymentMethod,
-    p_coupon_code: null,
+    p_coupon_code: undefined,
     p_client_identity_hash: await hashToken(checkoutIdentity),
   })
   const state = rpcState(data as RpcResult | null, error)
@@ -290,7 +315,7 @@ export async function requestReturn(
     p_access_token_hash: await hashToken(accessToken),
     p_phone: parsed.data.phone,
     p_reason_code: parsed.data.reasonCode,
-    p_customer_note: parsed.data.customerNote || null,
+    p_customer_note: parsed.data.customerNote || undefined,
   })
   const state = rpcState(data as RpcResult | null, error)
   if (!state.ok) {
@@ -340,7 +365,7 @@ export async function cancelOrder(
     p_order_code: parsed.data.orderCode,
     p_access_token_hash: await hashToken(accessToken),
     p_phone: parsed.data.phone,
-    p_reason: parsed.data.reason || null,
+    p_reason: parsed.data.reason || undefined,
   })
   const state = rpcState(data as RpcResult | null, error)
   if (!state.ok) {
