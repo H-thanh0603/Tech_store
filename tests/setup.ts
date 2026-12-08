@@ -3,7 +3,11 @@ import { loadAssistantEnv } from '@/lib/env/assistant-env'
 import '@testing-library/jest-dom/vitest'
 
 import { cleanup } from '@testing-library/react'
-import { afterEach } from 'vitest'
+import { afterEach, vi } from 'vitest'
+
+// Next.js's `server-only` marker resolves to an error stub outside the
+// `react-server` export condition (including Vitest's Node runner).
+vi.mock('server-only', () => ({}))
 
 // Vitest loads no dotenv file of its own. The assistant credentials live in
 // `.env.assistant` (template: `.env.assistant.example`), so load them once
