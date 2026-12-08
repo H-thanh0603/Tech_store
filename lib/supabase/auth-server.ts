@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { cookies } from 'next/headers'
 
+import { requirePublicSupabaseEnv } from '@/lib/env/public'
 import type { Database } from '@/lib/supabase/database.types'
 
 /**
@@ -10,13 +11,11 @@ import type { Database } from '@/lib/supabase/database.types'
  */
 export async function createSupabaseAuthClient(): Promise<SupabaseClient<Database>> {
   const cookieStore = await cookies()
+  const { url, anonKey } = requirePublicSupabaseEnv()
 
   // @supabase/ssr 0.6 passes 3 type args to SupabaseClient (supabase-js 2.110
   // expects 4), collapsing Schema to never unless narrowed back to Database.
-  return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
+  return createServerClient<Database>(url, anonKey, {
       cookies: {
         getAll() {
           return cookieStore.getAll()

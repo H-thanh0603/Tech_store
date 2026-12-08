@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 
 import { createOpaqueToken, hashToken } from '@/lib/commerce/tokens'
+import { isProductionEnv } from '@/lib/env/public'
 
 export const CART_COOKIE = 'techstore_cart'
 export const ORDER_ACCESS_COOKIE = 'techstore_order_access'
@@ -8,7 +9,7 @@ export const ORDER_ACCESS_COOKIE = 'techstore_order_access'
 const COOKIE_OPTIONS = {
   httpOnly: true,
   sameSite: 'lax' as const,
-  secure: process.env.NODE_ENV === 'production',
+  secure: isProductionEnv(),
   path: '/',
   maxAge: 60 * 60 * 24 * 30,
 }

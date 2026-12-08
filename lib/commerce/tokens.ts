@@ -9,6 +9,8 @@ function bytesToBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '')
 }
 
+import { getServerEnv } from '@/lib/env/server'
+
 export function createOpaqueToken(): string {
   const bytes = new Uint8Array(TOKEN_BYTE_LENGTH)
   crypto.getRandomValues(bytes)
@@ -29,7 +31,7 @@ export async function sha256Hex(value: string): Promise<string> {
 // thuần không đủ để brute-force token. Không pepper → fallback sha256Hex
 // để tương thích dữ liệu cũ (fail-closed ở prod qua warn ở boot).
 export async function hashToken(value: string): Promise<string> {
-  const pepper = process.env.TOKEN_PEPPER
+  const pepper = getServerEnv().TOKEN_PEPPER
   if (!pepper) return sha256Hex(value)
   const key = await crypto.subtle.importKey(
     'raw',
@@ -44,5 +46,5 @@ export async function hashToken(value: string): Promise<string> {
 
 /** True when a production-strength pepper is configured (≥32 chars). */
 export function isTokenPepperConfigured(): boolean {
-  return (process.env.TOKEN_PEPPER?.length ?? 0) >= 32
+  return (getServerEnv().TOKEN_PEPPER?.length ?? 0) >= 32
 }

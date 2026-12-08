@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { optionalBlankNumber, optionalIsoDate } from '@/lib/validation/form-helpers'
+
 const uuid = z
   .string()
   .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, 'ID không hợp lệ.')
@@ -14,10 +16,7 @@ const slugSchema = z
 const money = z.coerce.number().finite().min(0).max(999_999_999)
 // Optional money from HTML forms: '' must stay undefined, not coerce to 0
 // (a 0 sale_price makes min(coalesce(sale,regular)) report 0đ everywhere).
-const optionalMoney = z.preprocess(
-  (v) => (v === '' || v === undefined ? undefined : v),
-  money.optional(),
-)
+const optionalMoney = optionalBlankNumber(money)
 
 export const adminAccountLoginSchema = z.object({
   email: z.string().trim().email('Email không hợp lệ.'),
@@ -59,16 +58,26 @@ export const productUpsertSchema = z.object({
   isArchived: z.coerce.boolean().optional().default(false),
 })
 
-export const createProductSchema = productUpsertSchema.extend({
-  sku: z.string().trim().min(2).max(64),
-  regularPrice: money,
-  salePrice: optionalMoney,
-  quantity: z.coerce.number().int().min(0).max(1_000_000),
-  lowStockThreshold: z.coerce.number().int().min(0).max(1_000_000).default(5),
-  attributesJson: z.string().trim().max(2000).optional().or(z.literal('')),
-  imageUrl: z.string().trim().url().max(1000).optional().or(z.literal('')),
-  imageAlt: z.string().trim().max(200).optional().or(z.literal('')),
-})
+export const createProductSchema = productUpsertSchema
+  .extend({
+    sku: z.string().trim().min(2).max(64),
+    regularPrice: money,
+    salePrice: optionalMoney,
+    quantity: z.coerce.number().int().min(0).max(1_000_000),
+    lowStockThreshold: z.coerce.number().int().min(0).max(1_000_000).default(5),
+    attributesJson: z.string().trim().max(2000).optional().or(z.literal('')),
+    imageUrl: z.string().trim().url().max(1000).optional().or(z.literal('')),
+    imageAlt: z.string().trim().max(200).optional().or(z.literal('')),
+  })
+  .superRefine((value, ctx) => {
+    if (value.salePrice !== undefined && value.salePrice > value.regularPrice) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['salePrice'],
+        message: 'Giá sale không được lớn hơn giá gốc.',
+      })
+    }
+  })
 
 export const variantUpsertSchema = z
   .object({
@@ -187,12 +196,12 @@ export const couponUpsertSchema = z
       .max(40)
       .transform((v) => v.toUpperCase().replace(/\s+/g, '')),
     discountType: z.enum(['percentage', 'fixed']),
-    discountValue: z.coerce.number().finite().min(0).max(999_999_999),
-    minimumOrder: z.coerce.number().finite().min(0).max(999_999_999).default(0),
-    maximumDiscount: z.coerce.number().finite().min(0).max(999_999_999).optional().or(z.literal('')),
-    startsAt: z.string().optional().or(z.literal('')),
-    endsAt: z.string().optional().or(z.literal('')),
-    usageLimit: z.coerce.number().int().min(1).max(1_000_000).optional().or(z.literal('')),
+    discountValue: money,
+    minimumOrder: money.default(0),
+    maximumDiscount: optionalBlankNumber(money),
+    startsAt: optionalIsoDate,
+    endsAt: optionalIsoDate,
+    usageLimit: optionalBlankNumber(z.coerce.number().int().min(1).max(1_000_000)),
     isActive: z.coerce.boolean().optional().default(true),
   })
   .superRefine((value, ctx) => {
