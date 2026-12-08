@@ -1,0 +1,33 @@
+# Project-owned AgentKit guardrails for TechStore.
+# Keep vendor-managed adapters and ak-* skills out of this file.
+
+hooks:
+  pre_command:
+    - id: block-destructive-git
+      description: Require explicit human confirmation before destructive git operations.
+      deny_patterns:
+        - '\bgit\s+push\b[^\n]*(?:--force(?:-with-lease)?|\s-f\b)'
+        - '\bgit\s+reset\s+--hard\b'
+        - '\bgit\s+clean\s+-[a-zA-Z]*f'
+        - '\bgit\s+branch\s+-D\b'
+    - id: block-blind-git-add
+      description: Stage explicit file paths instead of git add . or git add -A to avoid sweeping secrets or build artifacts.
+      deny_patterns:
+        - '\bgit\s+add\s+(?:\.|--all|-A)(?:\s|$)'
+
+assertions:
+  - id: secret-hygiene
+    command: npm run security:check
+    triggers: ['**/*']
+  - id: pr-audit-verifier
+    command: python3 .agents/scripts/test_verify_pr_audit.py
+    triggers: ['.agents/**', 'scripts/blocked-paths.json']
+  - id: commit-subject
+    command: node scripts/check-commit-msg.mjs --head
+    triggers: ['**/*']
+  - id: commerce-parity
+    command: npm run agent:parity
+    triggers: ['managed-agents/**', 'evals/commerce/**', 'scripts/mcp/**', 'scripts/commerce-sdk/**']
+  - id: repo-invariants
+    command: npx vitest run tests/architecture/repo-invariants.test.ts tests/architecture/commit-msg.test.ts
+    triggers: ['supabase/migrations/**', 'app/api/**', 'lib/admin/**', 'lib/supabase/**', 'eslint.config.mjs']
