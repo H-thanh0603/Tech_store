@@ -75,7 +75,7 @@ export async function getCart(): Promise<CartData> {
     throw new Error('Failed to load cart')
   }
 
-  const cart = data as CartRpcData
+  const cart = data as unknown as CartRpcData
   const itemCount = numberValue(cart.itemCount)
   const subtotal = numberValue(cart.subtotal)
 
@@ -88,14 +88,15 @@ export async function getCart(): Promise<CartData> {
       p_subtotal: subtotal,
       p_item_count: itemCount,
     })
-    if (shipData) {
+    if (shipData && typeof shipData === 'object' && !Array.isArray(shipData)) {
+      const ship = shipData as Record<string, string | number | boolean | null | undefined>
       shippingInfo = {
-        shippingTotal: numberValue(shipData.shippingTotal),
-        rateName: String(shipData.rateName || ''),
-        freeThreshold: numberValue(shipData.freeThreshold),
-        baseRate: numberValue(shipData.baseRate),
-        perItemRate: numberValue(shipData.perItemRate),
-        isFree: Boolean(shipData.isFree),
+        shippingTotal: numberValue((ship.shippingTotal as string | number | undefined) ?? 0),
+        rateName: String(ship.rateName || ''),
+        freeThreshold: numberValue((ship.freeThreshold as string | number | undefined) ?? 0),
+        baseRate: numberValue((ship.baseRate as string | number | undefined) ?? 0),
+        perItemRate: numberValue((ship.perItemRate as string | number | undefined) ?? 0),
+        isFree: Boolean(ship.isFree),
       }
       shippingTotal = shippingInfo.shippingTotal
     }
@@ -121,6 +122,7 @@ export async function getOrderByAccess(orderCode: string): Promise<OrderConfirma
     p_order_code: orderCode,
     p_access_token_hash: await hashToken(token),
   })
-  if (error || !data || data.code !== 'OK') return null
-  return data as OrderConfirmationData
+  const payload = data as (OrderConfirmationData & { code?: string }) | null
+  if (error || !payload || payload.code !== 'OK') return null
+  return payload
 }

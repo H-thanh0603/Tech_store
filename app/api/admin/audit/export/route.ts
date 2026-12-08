@@ -48,10 +48,10 @@ export async function GET(request: Request) {
   const to = url.searchParams.get('to') || null
 
   const { data, error } = await getSupabaseAdminClient().rpc('admin_list_audit_logs', {
-    p_entity_type: entityType,
-    p_action: action,
-    p_from: from,
-    p_to: to,
+    p_entity_type: entityType ?? undefined,
+    p_action: action ?? undefined,
+    p_from: from ?? undefined,
+    p_to: to ?? undefined,
     p_limit: 500,
     p_offset: 0,
   })

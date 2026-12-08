@@ -47,10 +47,10 @@ export default async function AdminAuditPage({
   const page = Math.max(1, Number(pageRaw ?? 1) || 1)
 
   const { data, error } = await getSupabaseAdminClient().rpc('admin_list_audit_logs', {
-    p_entity_type: entityType === 'all' ? null : entityType,
-    p_action: null,
-    p_from: null,
-    p_to: null,
+    p_entity_type: entityType === 'all' ? undefined : entityType,
+    p_action: undefined,
+    p_from: undefined,
+    p_to: undefined,
     p_limit: PAGE_SIZE,
     p_offset: (page - 1) * PAGE_SIZE,
   })

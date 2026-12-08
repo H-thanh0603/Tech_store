@@ -3,6 +3,7 @@
 import { requireAdminSession } from '@/lib/admin/auth'
 import { magicMatches } from '@/lib/admin/image-magic'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 
 async function writeImageAudit(
   action: string,
@@ -15,7 +16,7 @@ async function writeImageAudit(
       action,
       entity_type: 'product_image',
       entity_id: entityId,
-      payload,
+      payload: payload as NonNullable<Json>,
       actor_label: actor.actorLabel,
       actor_user_id: actor.userId,
     })

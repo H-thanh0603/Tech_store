@@ -35,7 +35,7 @@ export async function approveIntent(token: string): Promise<void> {
       p_variant_id: item.variantId,
       p_quantity: item.quantity,
     })
-    if (data?.code !== 'OK') failed.push(item.sku)
+    if ((data as { code?: string } | null)?.code !== 'OK') failed.push(item.sku)
   }
 
   if (failed.length > 0) {

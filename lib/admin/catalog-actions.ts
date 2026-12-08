@@ -17,6 +17,7 @@ import {
 import { adminUserMessage } from '@/lib/admin/errors'
 import type { AdminModule, AdminPermission } from '@/lib/admin/permissions'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 import type { AdminActionState } from '@/lib/admin/types'
 
 function fail(
@@ -76,7 +77,7 @@ async function writeCatalogAudit(
       action,
       entity_type: entityType,
       entity_id: entityId,
-      payload,
+      payload: payload as NonNullable<Json>,
       actor_label: actor.actorLabel,
       actor_user_id: actor.userId,
     })
@@ -341,10 +342,10 @@ export async function adjustInventory(
     p_variant_id: parsed.data.variantId,
     p_delta: delta,
     p_reason_code: parsed.data.reasonCode,
-    p_note: parsed.data.note || null,
+    p_note: parsed.data.note || undefined,
     p_actor_label: admin.actorLabel,
-    p_expected_quantity: parsed.data.expectedQuantity ?? null,
-    p_low_stock_threshold: parsed.data.lowStockThreshold ?? null,
+    p_expected_quantity: parsed.data.expectedQuantity ?? undefined,
+    p_low_stock_threshold: parsed.data.lowStockThreshold ?? undefined,
   })
   if (error) return fail('INTERNAL_ERROR')
 

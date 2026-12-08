@@ -96,6 +96,9 @@ jobs:
       - name: Lint database
         run: supabase db lint
 
+      - name: Check generated Database types drift
+        run: supabase gen types typescript --local --schema public | diff -u lib/supabase/database.types.ts -
+
       - name: Assert RLS smoke
         shell: bash
         run: |

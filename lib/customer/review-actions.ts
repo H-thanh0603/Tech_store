@@ -18,7 +18,7 @@ export async function submitProductReview(
   const { data, error } = await supabase.rpc('customer_submit_product_review', {
     p_product_id: parsed.data.productId,
     p_rating: parsed.data.rating,
-    p_title: parsed.data.title ?? null,
+    p_title: parsed.data.title ?? '',
     p_body: parsed.data.body,
   })
   if (error) return { ok: false, message: 'Không gửi được đánh giá.' }

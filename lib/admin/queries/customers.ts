@@ -7,7 +7,7 @@ export async function listAdminCustomers(filter?: {
   pageSize?: number
 }): Promise<import('@/lib/admin/types').AdminCustomerListResult> {
   const { data, error } = await getSupabaseAdminClient().rpc('admin_list_customers', {
-    p_search: filter?.q || null,
+    p_search: filter?.q || undefined,
     p_page: filter?.page ?? 1,
     p_page_size: filter?.pageSize ?? 20,
   })

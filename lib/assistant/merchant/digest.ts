@@ -5,6 +5,7 @@
  */
 
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 
 import { runAnalysis } from './analysis'
 
@@ -35,7 +36,7 @@ export async function composeDigest(): Promise<{ ok: boolean; id?: string; error
   }
   const { data, error } = await getSupabaseAdminClient()
     .from('merchant_digests')
-    .insert({ period: 'daily', payload })
+    .insert({ period: 'daily', payload: payload as unknown as NonNullable<Json> })
     .select('id')
     .single()
   if (error || !data || typeof data !== 'object') return { ok: false, error: 'Không lưu được digest.' }

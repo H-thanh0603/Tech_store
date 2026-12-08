@@ -73,8 +73,8 @@ export async function updateOrderStatus(
   const { data, error } = await db.rpc('admin_update_order', {
     p_order_code: order.order_code,
     p_order_status: to,
-    p_payment_status: null,
-    p_reason: parsed.data.reason || null,
+    p_payment_status: undefined,
+    p_reason: parsed.data.reason || undefined,
     p_actor_label: admin.actorLabel,
   })
 
@@ -125,9 +125,9 @@ export async function markOrderPaid(
 
   const { data, error } = await db.rpc('admin_update_order', {
     p_order_code: order.order_code,
-    p_order_status: nextOrderStatus,
+    p_order_status: nextOrderStatus ?? undefined,
     p_payment_status: 'paid' satisfies PaymentStatus,
-    p_reason: null,
+    p_reason: undefined,
     p_actor_label: admin.actorLabel,
   })
 
@@ -210,8 +210,8 @@ export async function decideReturn(
   const { data, error } = await db.rpc('admin_decide_return', {
     p_return_id: returnId.data,
     p_approve: decision === 'approve',
-    p_admin_note: adminNote || null,
-    p_refund_amount: refundAmount,
+    p_admin_note: adminNote || undefined,
+    p_refund_amount: refundAmount ?? undefined,
     p_actor_label: admin.actorLabel,
     p_restock: restock,
   })
@@ -254,8 +254,8 @@ export async function issueInvoice(
 
   const { data, error } = await db.rpc('issue_invoice', {
     p_order_id: order.id,
-    p_tax_code: parsed.data.taxCode || null,
-    p_company_name: parsed.data.companyName || null,
+    p_tax_code: parsed.data.taxCode || undefined,
+    p_company_name: parsed.data.companyName || undefined,
     p_actor_label: admin.actorLabel,
   })
   if (error) return fail('INTERNAL_ERROR')
