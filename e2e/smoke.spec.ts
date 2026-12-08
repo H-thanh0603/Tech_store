@@ -77,8 +77,7 @@ test.describe('storefront smoke', () => {
 
   test('agent catalog search returns the product envelope', async ({ request }) => {
     const res = await request.get('/api/v1/agents/products?q=laptop')
-    // 200 with products, or an explicit coded error — never an HTML error page.
-    expect([200, 500]).toContain(res.status())
+    expect(res.status()).toBe(200)
     const body = await res.json()
     expect(Array.isArray(body.products)).toBeTruthy()
     if (body.products.length > 0) {

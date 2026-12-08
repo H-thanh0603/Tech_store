@@ -1,7 +1,7 @@
--- Minimal policy-presence smoke for the live Supabase project.
--- Read-only assertions: every named RLS policy listed below must still
--- exist on its target table, otherwise a regression on the trust
--- boundary from docs/BAO_CAO_VAN_DE_CAN_XU_LY.md has shipped.
+-- Minimal policy-presence and privilege smoke for the live Supabase project.
+-- Read-only assertions: every named RLS policy and key table-privilege revoke
+-- must still hold on the deployed database (mirrors supabase/tests/security.sql
+-- and supabase/tests/variant_availability.sql).
 --
 -- Usage:
 --   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f scripts/rls-smoke.sql
@@ -53,6 +53,18 @@ begin
 
   if array_length(missing, 1) > 0 then
     raise exception 'missing RLS policies: %', array_to_string(missing, ', ');
+  end if;
+
+  -- DB-050: raw inventory rows must not be directly SELECTable by browser roles;
+  -- storefront stock reads go through product_variant_availability(uuid).
+  if has_table_privilege('anon', 'public.inventory', 'SELECT') then
+    raise exception 'privilege regression: anon can SELECT public.inventory';
+  end if;
+  if has_table_privilege('authenticated', 'public.inventory', 'SELECT') then
+    raise exception 'privilege regression: authenticated can SELECT public.inventory';
+  end if;
+  if not has_function_privilege('anon', 'public.product_variant_availability(uuid)', 'EXECUTE') then
+    raise exception 'privilege regression: anon cannot EXECUTE public.product_variant_availability(uuid)';
   end if;
 end
 $$;
