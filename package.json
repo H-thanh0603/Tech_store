@@ -15,6 +15,7 @@
     "type-check": "tsc --noEmit",
     "test": "vitest",
     "schema:check": "node scripts/check-schema-contract.mjs",
+    "db:types": "supabase gen types typescript --local --schema public > lib/supabase/database.types.ts",
     "security:check": "node scripts/check-secret-hygiene.mjs",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",

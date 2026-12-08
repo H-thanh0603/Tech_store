@@ -16,12 +16,12 @@ export async function listAdminOrders(filter?: {
   pageSize?: number
 }): Promise<AdminOrderListResult> {
   const { data, error } = await getSupabaseAdminClient().rpc('admin_list_orders', {
-    p_search: filter?.q || null,
+    p_search: filter?.q || undefined,
     p_order_status: filter?.status ?? 'all',
     p_payment_status: filter?.paymentStatus ?? 'all',
     p_payment_method: filter?.paymentMethod ?? 'all',
-    p_date_from: filter?.dateFrom || null,
-    p_date_to: filter?.dateTo || null,
+    p_date_from: filter?.dateFrom || undefined,
+    p_date_to: filter?.dateTo || undefined,
     p_sort: filter?.sort ?? 'created_at',
     p_sort_dir: filter?.dir ?? 'desc',
     p_page: filter?.page ?? 1,

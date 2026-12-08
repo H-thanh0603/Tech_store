@@ -6,6 +6,7 @@ import { getAdminAuthState, type AdminAuthState, type AdminMfaStatus } from '@/l
 import { adminLogout } from '@/lib/admin/auth-actions'
 import { adminUserMessage } from '@/lib/admin/errors'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import type { Json } from '@/lib/supabase/database.types'
 import type { AdminActionState, AdminMfaEnrollment } from '@/lib/admin/types'
 import { adminMfaCodeSchema, adminMfaEnrollmentSchema } from '@/lib/admin/validation'
 import { createSupabaseAuthClient } from '@/lib/supabase/auth-server'
@@ -26,7 +27,7 @@ async function writeMfaAudit(action: string, actor: AdminAuthState, payload: Rec
     action,
     entity_type: 'staff_account',
     entity_id: actor.userId,
-    payload,
+    payload: payload as NonNullable<Json>,
     actor_label: actor.actorLabel,
     actor_user_id: actor.userId,
   })

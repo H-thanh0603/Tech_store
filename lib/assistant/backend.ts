@@ -286,7 +286,7 @@ export async function orderHistory(phone: string): Promise<OrderHistoryItem[] | 
   )
   const history: OrderHistoryItem[] = []
   for (const order of rows) {
-    const { data: items } = await db.from('order_items').select('quantity').eq('order_id', order.id)
+    const { data: items } = await db.from('order_items').select('quantity').eq('order_id', String(order.id))
     const itemCount = ((items ?? []) as Array<{ quantity?: unknown }>).reduce(
       (sum, row) => sum + Number(row.quantity ?? 0),
       0,

@@ -26,8 +26,9 @@ export default async function OrderConfirmationPage({
     p_order_code: code,
     p_access_token_hash: await hashToken(token),
   })
-  if (error || !data || data.code !== 'OK') notFound()
-  const order = data as OrderConfirmationData
+  const payload = data as (OrderConfirmationData & { code?: string }) | null
+  if (error || !payload || payload.code !== 'OK') notFound()
+  const order: OrderConfirmationData = payload
 
   return (
     <div className="container-store grid max-w-3xl gap-8 py-10 sm:py-14">
