@@ -1,5 +1,6 @@
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
 import { clampRangeDays } from '@/lib/admin/dashboard-math'
+import { isOrderStatus, isPaymentStatus } from '@/lib/commerce/types'
 import type {
   DashboardChartRange,
   DashboardKpis,
@@ -68,13 +69,16 @@ export async function getRevenueByDay(range: DashboardChartRange): Promise<Reven
 export async function getOrdersByStatus(): Promise<OrdersByStatusRow[]> {
   const { data, error } = await getSupabaseAdminClient().rpc('admin_orders_by_status')
   if (error) throw error
-  return asArray(data).map((item) => {
+  const rows: OrdersByStatusRow[] = []
+  for (const item of asArray(data)) {
     const row = asRecord(item)
-    return {
-      status: String(row.status),
+    if (!isOrderStatus(row.status)) continue
+    rows.push({
+      status: row.status,
       count: num(row.count),
-    }
-  })
+    })
+  }
+  return rows
 }
 
 export async function getRevenueByCategory(range: DashboardChartRange): Promise<RevenueByCategoryRow[]> {
@@ -167,14 +171,19 @@ export async function getRecentOrders(limit = 8): Promise<RecentOrderRow[]> {
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) throw error
-  return (data ?? []).map((row) => ({
-    orderCode: String(row.order_code),
-    customerName: String(row.customer_name),
-    orderStatus: String(row.order_status),
-    paymentStatus: String(row.payment_status),
-    total: num(row.total),
-    createdAt: String(row.created_at),
-  }))
+  return (data ?? []).flatMap((row): RecentOrderRow[] => {
+    if (!isOrderStatus(row.order_status) || !isPaymentStatus(row.payment_status)) return []
+    return [
+      {
+        orderCode: String(row.order_code),
+        customerName: String(row.customer_name),
+        orderStatus: row.order_status,
+        paymentStatus: row.payment_status,
+        total: num(row.total),
+        createdAt: String(row.created_at),
+      },
+    ]
+  })
 }
 
 /** Keep legacy KPI shape used by older call sites until fully migrated. */

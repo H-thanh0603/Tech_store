@@ -22,19 +22,33 @@ export interface ProductPickupStore extends PickupStore {
   variants: Array<{ variantId: string; available: number }>
 }
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'expired'
+export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'expired'] as const
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number]
 
-export type OrderStatus =
-  | 'pending'
-  | 'awaiting_payment'
-  | 'confirmed'
-  | 'packing'
-  | 'shipping'
-  | 'completed'
-  | 'cancelled'
-  | 'expired'
-  | 'return_requested'
-  | 'returned'
+export const ORDER_STATUSES = [
+  'pending',
+  'awaiting_payment',
+  'confirmed',
+  'packing',
+  'shipping',
+  'completed',
+  'cancelled',
+  'expired',
+  'return_requested',
+  'returned',
+] as const
+export type OrderStatus = (typeof ORDER_STATUSES)[number]
+
+const ORDER_STATUS_SET: ReadonlySet<string> = new Set(ORDER_STATUSES)
+const PAYMENT_STATUS_SET: ReadonlySet<string> = new Set(PAYMENT_STATUSES)
+
+export function isOrderStatus(value: unknown): value is OrderStatus {
+  return typeof value === 'string' && ORDER_STATUS_SET.has(value)
+}
+
+export function isPaymentStatus(value: unknown): value is PaymentStatus {
+  return typeof value === 'string' && PAYMENT_STATUS_SET.has(value)
+}
 
 export type CommerceErrorCode =
   | 'VALIDATION_ERROR'
@@ -122,7 +136,11 @@ export interface OrderItemData {
   lineTotal: number
 }
 
-export interface OrderConfirmationData {
+export type OrderFulfillment =
+  | { fulfillmentMethod: 'pickup'; pickupStore: PickupStore }
+  | { fulfillmentMethod: 'delivery'; pickupStore: null }
+
+export type OrderConfirmationData = {
   orderCode: string
   customerPhone?: string
   paymentMethod: PaymentMethod
@@ -133,7 +151,5 @@ export interface OrderConfirmationData {
   shippingTotal: number
   total: number
   transferExpiresAt: string | null
-  fulfillmentMethod: FulfillmentMethod
-  pickupStore: PickupStore | null
   items: OrderItemData[]
-}
+} & OrderFulfillment

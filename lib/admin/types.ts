@@ -1,4 +1,4 @@
-import type { FulfillmentMethod, OrderStatus, PaymentMethod, PaymentStatus, PickupStore } from '@/lib/commerce/types'
+import type { OrderFulfillment, OrderStatus, PaymentMethod, PaymentStatus } from '@/lib/commerce/types'
 
 export type AdminActionState<T = undefined> =
   | { ok: true; data?: T; message?: string }
@@ -60,7 +60,7 @@ export interface RevenueDayRow {
 }
 
 export interface OrdersByStatusRow {
-  status: string
+  status: OrderStatus
   count: number
 }
 
@@ -97,8 +97,8 @@ export interface StockAlertRow {
 export interface RecentOrderRow {
   orderCode: string
   customerName: string
-  orderStatus: string
-  paymentStatus: string
+  orderStatus: OrderStatus
+  paymentStatus: PaymentStatus
   total: number
   createdAt: string
 }
@@ -274,15 +274,25 @@ export interface AdminOrderListResult {
   rows: AdminOrderListItem[]
 }
 
-export interface OrderStatusEvent {
-  id: string
-  fromStatus: string | null
-  toStatus: string
-  eventType: 'order_status' | 'payment_status'
-  reason: string | null
-  actorLabel: string
-  createdAt: string
-}
+export type OrderStatusEvent =
+  | {
+      id: string
+      eventType: 'order_status'
+      fromStatus: OrderStatus | null
+      toStatus: OrderStatus
+      reason: string | null
+      actorLabel: string
+      createdAt: string
+    }
+  | {
+      id: string
+      eventType: 'payment_status'
+      fromStatus: PaymentStatus | null
+      toStatus: PaymentStatus
+      reason: string | null
+      actorLabel: string
+      createdAt: string
+    }
 
 export interface OrderInternalNote {
   id: string
@@ -299,34 +309,33 @@ export interface OrderAuditEntry {
   createdAt: string
 }
 
-export interface AdminOrderDetail extends AdminOrderListItem {
-  fulfillmentMethod: FulfillmentMethod
-  pickupStore: PickupStore | null
-  customerEmail: string | null
-  address: {
-    province: string
-    district: string
-    ward: string
-    streetAddress: string
+export type AdminOrderDetail = AdminOrderListItem &
+  OrderFulfillment & {
+    customerEmail: string | null
+    address: {
+      province: string
+      district: string
+      ward: string
+      streetAddress: string
+    }
+    note: string | null
+    subtotal: number
+    discountTotal: number
+    shippingTotal: number
+    transferExpiresAt: string | null
+    couponCode: string | null
+    items: Array<{
+      productName: string
+      sku: string
+      attributes: Record<string, string>
+      unitPrice: number
+      quantity: number
+      lineTotal: number
+    }>
+    statusEvents?: OrderStatusEvent[]
+    internalNotes?: OrderInternalNote[]
+    auditEntries?: OrderAuditEntry[]
   }
-  note: string | null
-  subtotal: number
-  discountTotal: number
-  shippingTotal: number
-  transferExpiresAt: string | null
-  couponCode: string | null
-  items: Array<{
-    productName: string
-    sku: string
-    attributes: Record<string, string>
-    unitPrice: number
-    quantity: number
-    lineTotal: number
-  }>
-  statusEvents?: OrderStatusEvent[]
-  internalNotes?: OrderInternalNote[]
-  auditEntries?: OrderAuditEntry[]
-}
 
 export interface AdminCustomerRow {
   key: string

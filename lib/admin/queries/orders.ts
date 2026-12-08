@@ -1,6 +1,18 @@
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
-import type { AdminOrderDetail, AdminOrderListItem, AdminOrderListResult } from '@/lib/admin/types'
-import type { OrderStatus, PaymentMethod, PaymentStatus } from '@/lib/commerce/types'
+import type {
+  AdminOrderDetail,
+  AdminOrderListItem,
+  AdminOrderListResult,
+  OrderStatusEvent,
+} from '@/lib/admin/types'
+import {
+  isOrderStatus,
+  isPaymentStatus,
+  type OrderFulfillment,
+  type OrderStatus,
+  type PaymentMethod,
+  type PaymentStatus,
+} from '@/lib/commerce/types'
 import { asRecord, num } from './shared'
 
 export async function listAdminOrders(filter?: {
@@ -122,18 +134,34 @@ export async function getAdminOrder(orderCode: string): Promise<AdminOrderDetail
   if (storeRes.error) throw storeRes.error
   const store = storeRes.data
 
-  const statusEvents = (eventsRes.data ?? []).map((row) => ({
-    id: String(row.id),
-    fromStatus: row.from_status == null ? null : String(row.from_status),
-    toStatus: String(row.to_status),
-    eventType:
-      row.event_type === 'payment_status'
-        ? ('payment_status' as const)
-        : ('order_status' as const),
-    reason: row.reason == null ? null : String(row.reason),
-    actorLabel: String(row.actor_label),
-    createdAt: String(row.created_at),
-  }))
+  const statusEvents: OrderStatusEvent[] = (eventsRes.data ?? []).flatMap((row): OrderStatusEvent[] => {
+    const base = {
+      id: String(row.id),
+      reason: row.reason == null ? null : String(row.reason),
+      actorLabel: String(row.actor_label),
+      createdAt: String(row.created_at),
+    }
+    if (row.event_type === 'payment_status') {
+      if (!isPaymentStatus(row.to_status)) return []
+      return [
+        {
+          ...base,
+          eventType: 'payment_status',
+          fromStatus: isPaymentStatus(row.from_status) ? row.from_status : null,
+          toStatus: row.to_status,
+        },
+      ]
+    }
+    if (!isOrderStatus(row.to_status)) return []
+    return [
+      {
+        ...base,
+        eventType: 'order_status',
+        fromStatus: isOrderStatus(row.from_status) ? row.from_status : null,
+        toStatus: row.to_status,
+      },
+    ]
+  })
 
   const internalNotes = (notesRes.data ?? []).map((row) => ({
     id: String(row.id),
@@ -180,6 +208,25 @@ export async function getAdminOrder(orderCode: string): Promise<AdminOrderDetail
       }
     })
 
+  const fulfillment: OrderFulfillment =
+    data.fulfillment_method === 'pickup' && store
+      ? {
+          fulfillmentMethod: 'pickup',
+          pickupStore: {
+            id: String(store.id),
+            name: String(store.name),
+            phone: store.phone == null ? null : String(store.phone),
+            province: String(store.province),
+            district: String(store.district),
+            address: String(store.street_address),
+            openingHours: String(store.opening_hours),
+          },
+        }
+      : {
+          fulfillmentMethod: 'delivery',
+          pickupStore: null,
+        }
+
   return {
     orderCode: String(data.order_code),
     customerName: String(data.customer_name),
@@ -188,18 +235,7 @@ export async function getAdminOrder(orderCode: string): Promise<AdminOrderDetail
     paymentMethod: data.payment_method as PaymentMethod,
     paymentStatus: data.payment_status as PaymentStatus,
     orderStatus: data.order_status as OrderStatus,
-    fulfillmentMethod: data.fulfillment_method === 'pickup' ? 'pickup' : 'delivery',
-    pickupStore: store
-      ? {
-          id: String(store.id),
-          name: String(store.name),
-          phone: store.phone == null ? null : String(store.phone),
-          province: String(store.province),
-          district: String(store.district),
-          address: String(store.street_address),
-          openingHours: String(store.opening_hours),
-        }
-      : null,
+    ...fulfillment,
     total: num(data.total),
     createdAt: String(data.created_at),
     updatedAt: data.updated_at == null ? undefined : String(data.updated_at),

@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 
 import { orderStatusLabel } from '@/lib/commerce/status-labels'
+import type { OrderStatus } from '@/lib/commerce/types'
 import { formatPrice } from '@/lib/format'
 import type {
   FunnelStageRow,
@@ -58,15 +59,17 @@ export function SalesFunnel({ data }: { data: FunnelStageRow[] }) {
   )
 }
 
-const STATUS_COLORS: Record<string, string> = {
+const STATUS_COLORS: Record<OrderStatus, string> = {
   pending: '#c4a35a',
   awaiting_payment: '#c4a35a',
+  return_requested: '#c4a35a',
   confirmed: '#2f8fad',
   packing: '#2f8fad',
   shipping: '#2f8fad',
   completed: '#2f9b6a',
   cancelled: '#c44b3c',
   expired: '#c44b3c',
+  returned: '#8a93a3',
 }
 
 const FALLBACK = '#8a93a3'
@@ -136,7 +139,7 @@ export function RevenueTrendChart({ data }: { data: RevenueDayRow[] }) {
   )
 }
 
-const STATUS_SEVERITY: Record<string, number> = {
+const STATUS_SEVERITY: Record<OrderStatus, number> = {
   pending: 0,
   awaiting_payment: 1,
   return_requested: 2,
