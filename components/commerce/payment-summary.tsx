@@ -7,7 +7,7 @@ import { formatPrice } from '@/lib/format'
 type PaymentSummaryProps = { order: OrderConfirmationData }
 
 export function PaymentSummary({ order }: PaymentSummaryProps) {
-  const fulfillment = order.fulfillmentMethod === 'pickup' && order.pickupStore ? (
+  const fulfillment = order.fulfillmentMethod === 'pickup' ? (
     <section className="rounded-lg border border-brand p-5">
       <h2 className="font-semibold">Nhận tại {order.pickupStore.name}</h2>
       <p className="mt-1 text-sm text-fg-muted">
