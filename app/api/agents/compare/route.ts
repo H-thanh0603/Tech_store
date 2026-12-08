@@ -53,10 +53,10 @@ export async function GET(request: Request) {
       products,
       unknownSlugs: slugs.filter((s) => !found.some((r) => r.slug === s)),
       summary: {
-        cheapest: { slug: byPrice[0].slug, minPrice: byPrice[0].minPrice },
+        cheapest: { slug: byPrice[0]!.slug, minPrice: byPrice[0]!.minPrice },
         priciest: {
-          slug: byPrice[byPrice.length - 1].slug,
-          minPrice: byPrice[byPrice.length - 1].minPrice,
+          slug: byPrice[byPrice.length - 1]!.slug,
+          minPrice: byPrice[byPrice.length - 1]!.minPrice,
         },
         inStock: products.filter((p) => p.inStock).map((p) => p.slug),
       },

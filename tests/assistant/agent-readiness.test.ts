@@ -56,12 +56,12 @@ describe('agent readiness: context cap', () => {
     }))
     const capped = toAnthropicHistory(history)
     expect(capped.length).toBeLessThanOrEqual(12)
-    expect(capped[0].role).toBe('user')
+    expect(capped[0]?.role).toBe('user')
   })
 
   it('truncates oversized message text', () => {
     const capped = toAnthropicHistory([{ role: 'user', content: 'x'.repeat(5000) }])
-    expect((capped[0].content as string).length).toBeLessThan(5000)
+    expect((capped[0]?.content as string).length).toBeLessThan(5000)
   })
 })
 

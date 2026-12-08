@@ -48,7 +48,8 @@ function prevUserTexts(history: ChatMessage[]): string[] {
 
 function lastUserText(history: ChatMessage[]): string {
   for (let i = history.length - 1; i >= 0; i -= 1) {
-    if (history[i].role === 'user') return history[i].content
+    const entry = history[i]
+    if (entry && entry.role === 'user') return entry.content
   }
   return ''
 }

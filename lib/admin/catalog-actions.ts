@@ -15,7 +15,7 @@ import {
   storeInventorySetSchema,
 } from '@/lib/admin/catalog-validation'
 import { adminUserMessage } from '@/lib/admin/errors'
-import type { AdminModule, AdminPermission } from '@/lib/admin/permissions'
+import type { AdminPermission } from '@/lib/admin/permissions'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
 import type { Json } from '@/lib/supabase/database.types'
 import type { AdminActionState } from '@/lib/admin/types'
@@ -30,17 +30,6 @@ function fail(
     code,
     message: message ?? adminUserMessage(code),
     fieldErrors,
-  }
-}
-
-// Kept for non-audited admin gates
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function assertAdmin(module: AdminModule): Promise<AdminActionState | null> {
-  try {
-    await requireAdminSession(module)
-    return null
-  } catch (error) {
-    return fail(error instanceof Error && error.message === 'FORBIDDEN' ? 'FORBIDDEN' : 'UNAUTHORIZED')
   }
 }
 

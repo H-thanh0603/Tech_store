@@ -144,9 +144,9 @@ describe('mapProductDetail', () => {
     })
 
     expect(detail.variants).toHaveLength(1)
-    expect(detail.variants[0].price).toBe(30990000)
-    expect(detail.variants[0].hasDiscount).toBe(true)
-    expect(detail.variants[0].availableStock).toBe(8)
+    expect(detail.variants[0]?.price).toBe(30990000)
+    expect(detail.variants[0]?.hasDiscount).toBe(true)
+    expect(detail.variants[0]?.availableStock).toBe(8)
     expect(detail.minPrice).toBe(30990000)
     expect(detail.availableStock).toBe(8)
     expect(detail.inStock).toBe(true)
@@ -181,9 +181,9 @@ describe('mapProductDetail', () => {
       ],
     }
     // Without the map, embedded rows are used (pre-migration fallback).
-    expect(mapProductDetail(row).variants[0].availableStock).toBe(8)
+    expect(mapProductDetail(row).variants[0]?.availableStock).toBe(8)
     // With the map, the reservation-aware RPC value wins.
-    expect(mapProductDetail(row, new Map([['v1', 3]])).variants[0].availableStock).toBe(3)
+    expect(mapProductDetail(row, new Map([['v1', 3]])).variants[0]?.availableStock).toBe(3)
   })
 })
 
@@ -264,7 +264,7 @@ describe('getProducts', () => {
 
     const result = await getProducts({ page: 1 }, client)
     expect(result.products).toHaveLength(1)
-    expect(result.products[0].minPrice).toBe(35990000)
+    expect(result.products[0]?.minPrice).toBe(35990000)
     expect(result.total).toBe(1)
     expect(result.pageSize).toBe(CATALOG_PAGE_SIZE)
     expect(result.pageCount).toBe(1)

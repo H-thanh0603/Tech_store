@@ -46,7 +46,7 @@ describe('StaffAccountManager', () => {
   it('disables self-management while exposing controls for another account', () => {
     render(
       <ToastProvider>
-        <StaffAccountManager accounts={accounts} currentUserId={accounts[0].userId} />
+        <StaffAccountManager accounts={accounts} currentUserId={accounts[0]?.userId ?? ''} />
       </ToastProvider>,
     )
 

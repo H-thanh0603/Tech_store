@@ -49,7 +49,7 @@ describe('order access isolation (IDOR)', () => {
         p_access_token_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
       }),
     )
-    const sent = rpc.mock.calls[0][1] as Record<string, string>
+    const sent = rpc.mock.calls[0]?.[1] as Record<string, string>
     expect(JSON.stringify(sent)).not.toContain('raw-secret-token')
   })
 

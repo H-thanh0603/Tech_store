@@ -50,7 +50,7 @@ describe('admin order status rules', () => {
     for (const file of files) {
       const sql = readFileSync(join(dir, file), 'utf8')
       for (const m of sql.matchAll(fnRe)) {
-        latestBody = m[1]
+        if (m[1]) latestBody = m[1]
       }
     }
     expect(latestBody.length).toBeGreaterThan(0)
@@ -60,8 +60,14 @@ describe('admin order status rules', () => {
 
     const sqlTransitions = new Map<string, string[]>()
     for (const m of caseBlock.matchAll(/when\s+'([a-z_]+)'\s+then\s+v_to\s+in\s*\(([^)]+)\)/gi)) {
-      const targets = [...m[2].matchAll(/'([a-z_]+)'/g)].map((t) => t[1]).sort()
-      sqlTransitions.set(m[1], targets)
+      const fromStatus = m[1]
+      const targetList = m[2]
+      if (!fromStatus || !targetList) continue
+      const targets = [...targetList.matchAll(/'([a-z_]+)'/g)]
+        .map((t) => t[1])
+        .filter((t): t is string => Boolean(t))
+        .sort()
+      sqlTransitions.set(fromStatus, targets)
     }
 
     for (const status of Object.keys(ORDER_STATUS_TRANSITIONS) as OrderStatus[]) {

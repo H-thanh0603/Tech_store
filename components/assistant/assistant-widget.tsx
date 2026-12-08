@@ -390,7 +390,7 @@ function ShoppingPlanView({ plan, onSend }: { plan: ShoppingPlan; onSend: (text:
       ) : null}
       {plan.rejected.length > 0 ? (
         <p className="mt-1 text-(length:--text-[11px]) text-fg-muted">
-          Bỏ qua {plan.rejected.length} món: {plan.rejected[0].reason}
+          Bỏ qua {plan.rejected.length} món: {plan.rejected[0]?.reason}
         </p>
       ) : null}
       <button
@@ -497,7 +497,7 @@ function parseReplyLines(content: string): ReplySegment[] {
     const trimmed = line.trim()
     if (!trimmed) continue
     const marker = trimmed.match(/^(?:[-*•]|\d+[.)])\s+(.*)$/)
-    if (marker) {
+    if (marker && marker[1] !== undefined) {
       ordinal += 1
       segments.push({ kind: 'point', text: marker[1], ordinal })
     } else {
@@ -603,9 +603,8 @@ export function AssistantWidget() {
     // Real-time Agent Activity UI: checklist steps stream in as tools fire.
     const onActivity = (call: AgentCall) => {
       setEntries((prev) => {
-        if (prev.length === 0) return prev
         const last = prev[prev.length - 1]
-        if (last.role !== 'assistant') return prev
+        if (!last || last.role !== 'assistant') return prev
         return [...prev.slice(0, -1), { ...last, activity: [...(last.activity ?? []), call] }]
       })
       listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
@@ -613,9 +612,8 @@ export function AssistantWidget() {
     const appendDelta = (delta: string) => {
       streamedChars += delta.length
       setEntries((prev) => {
-        if (prev.length === 0) return prev
         const last = prev[prev.length - 1]
-        if (last.role !== 'assistant') return prev
+        if (!last || last.role !== 'assistant') return prev
         return [...prev.slice(0, -1), { ...last, content: last.content + delta }]
       })
       listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
@@ -642,9 +640,8 @@ export function AssistantWidget() {
         }
       }
       setEntries((prev) => {
-        if (prev.length === 0) return prev
         const last = prev[prev.length - 1]
-        if (last.role !== 'assistant') return prev
+        if (!last || last.role !== 'assistant') return prev
         return [
           ...prev.slice(0, -1),
           {
@@ -710,16 +707,24 @@ export function AssistantWidget() {
           <p className="text-(length:--text-xs) text-fg-muted">Tư vấn chọn máy · Tra cứu đơn</p>
         </div>
         <div className="flex items-center gap-2">
-          {entries.length > 0 && entries[entries.length - 1].budget_vnd && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-1 text-(length:--text-xs) font-medium text-brand">
-              💰 Ngân sách: {formatPrice(entries[entries.length - 1].budget_vnd!)}
-            </span>
-          )}
-          {entries.length > 0 && entries[entries.length - 1].cart && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-1 text-(length:--text-xs) font-medium text-brand">
-              🛒 {entries[entries.length - 1].cart!.item_count} món · {formatPrice(entries[entries.length - 1].cart!.subtotal)}
-            </span>
-          )}
+          {(() => {
+            const latest = entries[entries.length - 1]
+            if (!latest) return null
+            return (
+              <>
+                {latest.budget_vnd && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-1 text-(length:--text-xs) font-medium text-brand">
+                    💰 Ngân sách: {formatPrice(latest.budget_vnd)}
+                  </span>
+                )}
+                {latest.cart && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand/10 px-2 py-1 text-(length:--text-xs) font-medium text-brand">
+                    🛒 {latest.cart.item_count} món · {formatPrice(latest.cart.subtotal)}
+                  </span>
+                )}
+              </>
+            )
+          })()}
         </div>
         <button
           type="button"

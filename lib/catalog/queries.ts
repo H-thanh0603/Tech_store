@@ -31,7 +31,7 @@ function normalizeVietnamese(text: string): string {
     .split('')
     .map((ch) => {
       const index = VIETNAMESE_DIACRITICS.indexOf(ch)
-      return index >= 0 ? VIETNAMESE_ASCII[index] : ch
+      return index >= 0 ? (VIETNAMESE_ASCII[index] ?? ch) : ch
     })
     .join('')
 }

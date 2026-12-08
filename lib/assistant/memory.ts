@@ -43,7 +43,7 @@ export function containsSensitivePii(text: string): boolean {
 
 function parseBudgetVnd(text: string): number | null {
   const match = text.match(/(\d[\d.,]*)\s*(tỷ|ty|triệu|trieu|tr|củ|k|nghìn|nghin|đ|vnd|₫)/i)
-  if (!match) return null
+  if (!match || !match[1] || !match[2]) return null
   const amount = Number(match[1].replace(/[.,]/g, ''))
   if (!Number.isFinite(amount) || amount <= 0) return null
   const unit = match[2].toLowerCase()
@@ -196,7 +196,7 @@ export function parseMemoryExtractionJson(raw: unknown): MemoryFacts {
 
 function stripCodeFence(text: string): string {
   const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i)
-  return (match ? match[1] : text).trim()
+  return (match?.[1] ?? text).trim()
 }
 
 /**

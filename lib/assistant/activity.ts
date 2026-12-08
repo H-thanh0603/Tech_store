@@ -98,6 +98,7 @@ export function activityHeadline(calls: AgentCall[]): string {
   if (tools.has('search_products') || tools.has('search_listings')) return 'Đang tìm trong catalog'
   if (tools.has('present_suggestions')) return 'Đang chốt gợi ý'
   const first = calls[calls.length - 1]
+  if (!first) return 'Đang tra cứu dữ liệu'
   return LABELS[first.tool] ?? 'Đang tra cứu dữ liệu'
 }
 

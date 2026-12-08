@@ -121,7 +121,9 @@ describe('staff account actions', () => {
       '91000000-0000-4000-8000-000000000002',
       { ban_duration: '876000h' },
     )
-    expect(rpc.mock.invocationCallOrder[0]).toBeLessThan(updateUserById.mock.invocationCallOrder[0])
+    expect(rpc.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY).toBeLessThan(
+      updateUserById.mock.invocationCallOrder[0] ?? -1,
+    )
   })
 
   it('deletes another staff factor, revokes sessions, and records the reset actor', async () => {

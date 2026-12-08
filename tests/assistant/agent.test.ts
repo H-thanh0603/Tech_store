@@ -30,7 +30,7 @@ function stubClient(
         calls.push({ tool_choice: params.tool_choice, tools: params.tools.map((t) => t.name) })
         const step = script[Math.min(i, script.length - 1)]
         i += 1
-        if (step.tool) {
+        if (step?.tool) {
           return {
             content: [
               { type: 'tool_use', id: `to-${i}`, name: step.tool.name, input: step.tool.input },
@@ -39,7 +39,7 @@ function stubClient(
           }
         }
         return {
-          content: [{ type: 'text', text: step.text ?? 'Xin chào!' }],
+          content: [{ type: 'text', text: step?.text ?? 'Xin chào!' }],
           stop_reason: 'end_turn',
         }
       },
@@ -95,7 +95,7 @@ describe('assistant turn loop', () => {
       [{ role: 'user', content: 'Chính sách đổi trả thế nào?' }],
       { client },
     )
-    expect(calls[0].tool_choice).toEqual({ type: 'tool', name: 'search_policies' })
+    expect(calls[0]?.tool_choice).toEqual({ type: 'tool', name: 'search_policies' })
     expect(result.suggestions).toEqual(['Xem điện thoại'])
   })
 
@@ -119,10 +119,10 @@ describe('assistant turn loop', () => {
       { client },
     )
     vi.unstubAllEnvs()
-    expect(calls[0].tools).toContain('track_order')
-    expect(calls[0].tools).toContain('present_suggestions')
-    expect(calls[0].tools).not.toContain('search_products')
-    expect(calls[0].tools).not.toContain('add_to_cart')
+    expect(calls[0]?.tools).toContain('track_order')
+    expect(calls[0]?.tools).toContain('present_suggestions')
+    expect(calls[0]?.tools).not.toContain('search_products')
+    expect(calls[0]?.tools).not.toContain('add_to_cart')
   })
 
   it('inherits buckets for gray follow-ups and reports the filter summary', async () => {
@@ -141,8 +141,8 @@ describe('assistant turn loop', () => {
       { client },
     )
     vi.unstubAllEnvs()
-    expect(calls[0].tools).toContain('search_products')
-    expect(calls[0].tools).not.toContain('track_order')
+    expect(calls[0]?.tools).toContain('search_products')
+    expect(calls[0]?.tools).not.toContain('track_order')
     expect(result.toolFilter).toMatchObject({ source: 'history', buckets: ['catalog'] })
     expect(result.toolFilter!.sent).toBeLessThan(result.toolFilter!.full)
   })
@@ -154,7 +154,7 @@ describe('assistant turn loop', () => {
     await runAssistantTurn([{ role: 'user', content: 'tìm x' }], { client })
     // 5 tool rounds + 1 forced-text round.
     expect(calls.length).toBe(6)
-    expect(calls[calls.length - 1].tool_choice).toEqual({ type: 'none' })
+    expect(calls[calls.length - 1]?.tool_choice).toEqual({ type: 'none' })
   })
 
   it('survives model errors with a friendly message', async () => {
