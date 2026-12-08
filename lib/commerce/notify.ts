@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import { getServerEnv } from '@/lib/env/server'
 import { getSiteUrl } from '@/lib/site'
 
 // Notification outbox drain. Sends pending rows via Resend REST (no SDK).
@@ -127,8 +128,9 @@ export async function processPendingNotifications(batchSize = 20): Promise<{
   failed: number
   skipped: number
 }> {
-  const apiKey = process.env.RESEND_API_KEY
-  const from = process.env.EMAIL_FROM ?? 'TechStore <onboarding@resend.dev>'
+  const env = getServerEnv()
+  const apiKey = env.RESEND_API_KEY
+  const from = env.EMAIL_FROM ?? 'TechStore <onboarding@resend.dev>'
   const admin = getSupabaseAdminClient()
   const result = { sent: 0, failed: 0, skipped: 0 }
 

@@ -55,6 +55,7 @@
     "@types/react-dom": "^19.1.0",
     "eslint": "^9.0.0",
     "eslint-config-next": "16.4.5",
+    "fast-check": "^4.11.0",
     "jsdom": "^29.1.1",
     "postcss": "^8.5.22",
     "supabase": "^2.114.0",

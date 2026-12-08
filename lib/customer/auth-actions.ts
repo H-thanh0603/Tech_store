@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 
 import { createSupabaseAuthClient } from '@/lib/supabase/auth-server'
 import { getSupabaseServiceRoleClient } from '@/lib/supabase/service-role'
+import { getSiteUrl } from '@/lib/site'
 
 import { friendlyAuthError } from './auth-messages'
 
@@ -44,13 +45,7 @@ async function authRateLimited(
 }
 
 function siteUrl() {
-  if (process.env.NEXT_PUBLIC_SITE_URL) {
-    return process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, '')
-  }
-  if (process.env.VERCEL_URL) {
-    return `https://${process.env.VERCEL_URL}`
-  }
-  return 'http://localhost:3000'
+  return getSiteUrl()
 }
 
 export async function signInWithMagicLink(

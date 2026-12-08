@@ -162,4 +162,45 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['app/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='or'][arguments.0.callee.property.name='literal'][arguments.0.arguments.0.value='']:has(MemberExpression[property.name='coerce'])",
+          message:
+            "Never chain z.coerce.number() with .or(z.literal('')) — blank strings coerce to 0 first. Use optionalBlankNumber() from @/lib/validation/form-helpers.",
+        },
+      ],
+    },
+  },
+  {
+    files: [
+      'lib/commerce/**/*.{ts,tsx}',
+      'lib/customer/**/*.{ts,tsx}',
+      'lib/admin/**/*.{ts,tsx}',
+      'lib/supabase/**/*.{ts,tsx}',
+      'lib/site.ts',
+      'lib/cron.ts',
+      'app/api/webhooks/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "CallExpression[callee.property.name='or'][arguments.0.callee.property.name='literal'][arguments.0.arguments.0.value='']:has(MemberExpression[property.name='coerce'])",
+          message:
+            "Never chain z.coerce.number() with .or(z.literal('')) — blank strings coerce to 0 first. Use optionalBlankNumber() from @/lib/validation/form-helpers.",
+        },
+        {
+          selector: "MemberExpression[object.name='process'][property.name='env']",
+          message:
+            'Do not read raw process.env directly in core modules. Use @/lib/env/server or @/lib/env/public instead.',
+        },
+      ],
+    },
+  },
 ])

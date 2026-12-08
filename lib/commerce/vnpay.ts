@@ -1,5 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
+import { getServerEnv } from '@/lib/env/server'
+
 // VNPay payment gateway helpers. Env-gated: without VNPAY_TMN_CODE +
 // VNPAY_SECRET the checkout form hides the VNPay option entirely.
 // VNPay 2.1.0 signs the sorted, form-encoded query with HMAC-SHA512.
@@ -15,15 +17,16 @@ export const VNPAY_LIVE_URL = 'https://www.vnpayment.vn/paymentv2/vpcpay.html'
 export const VNPAY_SANDBOX_URL = 'https://sandbox.vnpayment.vn/paymentv2/vpcpay.html'
 
 export function getVnpayConfig(): VnpayConfig | null {
-  const tmnCode = process.env.VNPAY_TMN_CODE
-  const secret = process.env.VNPAY_SECRET
+  const env = getServerEnv()
+  const tmnCode = env.VNPAY_TMN_CODE
+  const secret = env.VNPAY_SECRET
   if (!tmnCode || !secret) return null
-  const paymentUrl = process.env.VNP_URL ?? VNPAY_SANDBOX_URL
-  if (process.env.VERCEL_ENV === 'preview') {
+  const paymentUrl = env.VNP_URL ?? VNPAY_SANDBOX_URL
+  if (env.VERCEL_ENV === 'preview') {
     if (paymentUrl !== VNPAY_SANDBOX_URL) {
       throw new Error('Vercel Preview requires the VNPay sandbox gateway.')
     }
-  } else if (process.env.NODE_ENV === 'production' && paymentUrl.includes('sandbox')) {
+  } else if (env.NODE_ENV === 'production' && paymentUrl.includes('sandbox')) {
     throw new Error('VNP_URL must point at the live VNPay gateway in production.')
   }
   return {
@@ -31,7 +34,7 @@ export function getVnpayConfig(): VnpayConfig | null {
     secret,
     // Rotation không downtime: đặt secret mới vào VNPAY_SECRET, giữ secret cũ
     // ở VNPAY_SECRET_PREVIOUS trong 24-48h để IPN đang bay vẫn verify được.
-    previousSecret: process.env.VNPAY_SECRET_PREVIOUS || undefined,
+    previousSecret: env.VNPAY_SECRET_PREVIOUS,
     paymentUrl,
   }
 }

@@ -13,6 +13,7 @@ import { getRateLimitIdentity } from '@/lib/commerce/request-identity'
 import type { ActionState, CommerceErrorCode } from '@/lib/commerce/types'
 import { cartItemSchema, checkoutSchema, couponCodeSchema, trackingSchema } from '@/lib/commerce/validation'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import { isProductionEnv } from '@/lib/env/public'
 import { getSupabaseServerClient } from '@/lib/supabase/server'
 
 interface RpcResult {
@@ -156,7 +157,7 @@ export async function applyCoupon(_: ActionState, formData: FormData): Promise<A
 const ORDER_COOKIE_OPTIONS = {
   httpOnly: true,
   sameSite: 'lax' as const,
-  secure: process.env.NODE_ENV === 'production',
+  secure: isProductionEnv(),
   path: '/',
   maxAge: 60 * 60 * 24,
 }
@@ -223,7 +224,7 @@ export async function checkoutAction(_: ActionState, formData: FormData): Promis
   cookieStore.set(CART_COOKIE, createOpaqueToken(), {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    secure: isProductionEnv(),
     path: '/',
     maxAge: 60 * 60 * 24 * 30,
   })
