@@ -85,10 +85,25 @@ describe('merchant guardrails', () => {
       ...signed,
       change: {
         ...signed.change,
+        kind: 'price' as const,
         action: { kind: 'price' as const, productIds: ['p1'], mode: 'percent_down' as const, value: 90 },
       },
     }
     expect(verifySignedChange(tampered)).toBe(false)
     expect(verifySignedChange({ ...signed, signature: '0'.repeat(64) })).toBe(false)
+  })
+
+  it('evaluates real effective price jump for set_sale_off against maxPriceDeltaPct', () => {
+    const discounted = new Map<string, LiveItemState>([
+      ['p1', { productId: 'p1', name: 'Laptop A', minPrice: 6_000_000, regularPrice: 10_000_000, availableStock: 5 }],
+    ])
+    const check = checkGuardrails({ kind: 'price', productIds: ['p1'], mode: 'set_sale_off' }, discounted)
+    expect(check.ok).toBe(false)
+    expect(check.violations.join(' ')).toMatch(/20%/)
+  })
+
+  it('generates collision-resistant change IDs', () => {
+    const ids = new Set(Array.from({ length: 50 }, () => nextChangeId()))
+    expect(ids.size).toBe(50)
   })
 })

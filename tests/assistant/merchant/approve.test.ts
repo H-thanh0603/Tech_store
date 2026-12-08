@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { POST } from '@/app/api/v1/assistant/merchant/approve/route'
 
@@ -22,12 +22,21 @@ const signed = {
   signature: 'a'.repeat(64),
 }
 
+const claimStagedMock = vi.hoisted(() => vi.fn(async () => true))
+const releaseStagedMock = vi.hoisted(() => vi.fn(async () => {}))
+const markDecidedMock = vi.hoisted(() => vi.fn(async () => true))
+const applySignedMock = vi.hoisted(() =>
+  vi.fn(async () => ({ ok: true, message: 'Đã xuất bản 1 sản phẩm.' })),
+)
+
 vi.mock('@/lib/assistant/merchant/ledger', () => ({
   recordStaged: vi.fn(async () => {}),
   listPendingStaged: vi.fn(async () => []),
   getStagedById: vi.fn(async (id: string) => (id === 'chg-1' ? signed : null)),
   getStagedDecisionMeta: decisionMetaMock,
-  markStagedDecided: vi.fn(async () => {}),
+  claimStagedForApply: claimStagedMock,
+  releaseStagedClaim: releaseStagedMock,
+  markStagedDecided: markDecidedMock,
 }))
 
 const decisionMetaMock = vi.hoisted(() =>
@@ -39,7 +48,7 @@ const decisionMetaMock = vi.hoisted(() =>
 )
 
 vi.mock('@/lib/assistant/merchant/stage', () => ({
-  applySignedChange: vi.fn(async () => ({ ok: true, message: 'Đã xuất bản 1 sản phẩm.' })),
+  applySignedChange: applySignedMock,
 }))
 
 function post(body: unknown) {
@@ -53,6 +62,13 @@ function post(body: unknown) {
 }
 
 describe('merchant approve endpoint', () => {
+  beforeEach(() => {
+    claimStagedMock.mockReset().mockResolvedValue(true)
+    releaseStagedMock.mockReset().mockResolvedValue(undefined)
+    markDecidedMock.mockReset().mockResolvedValue(true)
+    applySignedMock.mockReset().mockResolvedValue({ ok: true, message: 'Đã xuất bản 1 sản phẩm.' })
+  })
+
   it('applies a staged change by id', async () => {
     const res = await post({ changeId: 'chg-1', decision: 'apply' })
     expect(res.status).toBe(200)
@@ -112,5 +128,29 @@ describe('merchant approve endpoint', () => {
     expect(res.status).toBe(403)
     const data = (await res.json()) as { code: string }
     expect(data.code).toBe('UNKNOWN_ACTOR')
+  })
+
+  it('allows only one concurrent approve via atomic CAS claim (prevents double-apply)', async () => {
+    let claimed = false
+    claimStagedMock.mockImplementation(async () => {
+      if (claimed) return false
+      claimed = true
+      return true
+    })
+    const [r1, r2] = await Promise.all([
+      post({ changeId: 'chg-1', decision: 'apply' }),
+      post({ changeId: 'chg-1', decision: 'apply' }),
+    ])
+    const statuses = [r1.status, r2.status].sort()
+    expect(statuses).toEqual([200, 409])
+    expect(applySignedMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('releases the applying claim if applySignedChange fails validation', async () => {
+    applySignedMock.mockResolvedValueOnce({ ok: false, message: 'Giá vượt ngưỡng.' })
+    const res = await post({ changeId: 'chg-1', decision: 'apply' })
+    expect(res.status).toBe(422)
+    expect(releaseStagedMock).toHaveBeenCalledWith('chg-1', 'u1')
+    expect(markDecidedMock).not.toHaveBeenCalled()
   })
 })

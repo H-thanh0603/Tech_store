@@ -109,11 +109,13 @@ export async function decideCampaignBrief(
 ): Promise<{ ok: boolean; error?: string }> {
   const status: CampaignStatus =
     decision === 'approve' ? 'approved' : decision === 'reject' ? 'rejected' : 'executed'
-  const { error } = await getSupabaseAdminClient()
+  const { data, error } = await getSupabaseAdminClient()
     .from('campaign_briefs')
     .update({ status, decided_by_label: actorLabel?.slice(0, 120) ?? null, decided_at: new Date().toISOString() })
     .eq('id', id.slice(0, 80))
     .eq('status', decision === 'mark_executed' ? 'approved' : 'proposed')
-  if (error) return { ok: false, error: 'Brief không tồn tại hoặc đã được xử lý.' }
+    .select('id')
+    .maybeSingle()
+  if (error || !data) return { ok: false, error: 'Brief không tồn tại hoặc đã được xử lý.' }
   return { ok: true }
 }
