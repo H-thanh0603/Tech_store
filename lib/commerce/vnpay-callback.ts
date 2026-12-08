@@ -114,6 +114,31 @@ export async function handleVnpayCallback(
     }
     return { ok: false, orderCode, message: 'Đơn hàng đã hết thời gian thanh toán.', ipnResponseCode: '02' }
   }
+  if (result?.code === 'OUT_OF_STOCK') {
+    // Late payment arrived after expiry and stock is now sold out: log for ops
+    // refund triage and answer '02' to stop infinite VNPay IPN retries.
+    try {
+      await getSupabaseAdminClient().from('admin_audit_logs').insert({
+        action: 'vnpay_late_payment_out_of_stock',
+        entity_type: 'order',
+        entity_id: orderCode,
+        payload: {
+          vnpTransactionNo: searchParams.vnp_TransactionNo ?? '',
+          vnpAmount: amount,
+          reason: 'paid_after_expiry_out_of_stock_requires_refund',
+        },
+        actor_label: 'vnpay-ipn',
+      })
+    } catch {
+      // audit insert failure must not mask the IPN response
+    }
+    return {
+      ok: false,
+      orderCode,
+      message: 'Đơn hàng đã hết hàng sau thời gian giữ chỗ, shop sẽ liên hệ hoàn tiền.',
+      ipnResponseCode: '02',
+    }
+  }
   if (result?.code === 'ORDER_NOT_PAYABLE' || result?.code === 'PAYMENT_CONFLICT') {
     return { ok: false, orderCode, message: 'Đơn hàng không thể nhận thanh toán này.', ipnResponseCode: '02' }
   }
