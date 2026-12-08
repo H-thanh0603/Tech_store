@@ -42,7 +42,7 @@ test.describe.serial('return lifecycle: checkout → ship → request → approv
     await page.getByLabel(/Địa chỉ cụ thể/).fill('1 Nguyễn Huệ')
     await page.getByRole('button', { name: 'Đặt hàng', exact: true }).click()
     await expect(page).toHaveURL(/\/orders\/[^/]+\/confirmation$/)
-    orderCode = new URL(page.url()).pathname.split('/')[2]
+    orderCode = new URL(page.url()).pathname.split('/')[2] ?? ''
     expect(orderCode).toMatch(/^TS-/)
     // Persist the order-access cookie for the later guest test (fresh
     // context per test would otherwise 404 on /orders/[code]).

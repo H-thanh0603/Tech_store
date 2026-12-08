@@ -105,12 +105,12 @@ describe('repository architectural invariants', () => {
         for (const m of sql.matchAll(
           /create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?/gi,
         )) {
-          created.add(m[1].toLowerCase())
+          if (m[1]) created.add(m[1].toLowerCase())
         }
         for (const m of sql.matchAll(
           /alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?"?([a-z_][a-z0-9_]*)"?\s+enable\s+row\s+level\s+security/gi,
         )) {
-          rlsEnabled.add(m[1].toLowerCase())
+          if (m[1]) rlsEnabled.add(m[1].toLowerCase())
         }
       }
 
@@ -142,6 +142,7 @@ describe('repository architectural invariants', () => {
         for (const m of sql.matchAll(
           /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([^)]*)\)/gi,
         )) {
+          if (!m[1] || m[2] === undefined) continue
           const name = m[1].toLowerCase()
           const arity = countSqlArgs(m[2])
           const set = activeArities.get(name) ?? new Set<number>()
@@ -151,6 +152,7 @@ describe('repository architectural invariants', () => {
         for (const m of sql.matchAll(
           /drop\s+function\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s*\(([^)]*)\)/gi,
         )) {
+          if (!m[1] || m[2] === undefined) continue
           const name = m[1].toLowerCase()
           const arity = countSqlArgs(m[2])
           activeArities.get(name)?.delete(arity)
@@ -253,7 +255,7 @@ describe('repository architectural invariants', () => {
         for (const m of src.matchAll(
           /(?:^|\n)(?:export\s+)?async\s+function\s+(\w+)\s*\([^)]*\)[^{]*\{([\s\S]*?)\n\}/g,
         )) {
-          if (/\b(?:requireAdminSession|requireAdminPermission)\s*\(/.test(m[2])) {
+          if (m[1] && m[2] && /\b(?:requireAdminSession|requireAdminPermission)\s*\(/.test(m[2])) {
             guardHelpers.add(m[1])
           }
         }

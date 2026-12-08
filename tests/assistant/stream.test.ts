@@ -69,8 +69,8 @@ describe('assistant streaming', () => {
       expect(events[0]).toEqual({ type: 'text_delta', text: 'Chào ' })
       expect(events[1]).toEqual({ type: 'text_delta', text: 'bạn' })
       const last = events[events.length - 1]
-      expect(last.type).toBe('message')
-      if (last.type === 'message') {
+      expect(last?.type).toBe('message')
+      if (last?.type === 'message') {
         expect(last.stop_reason).toBe('tool_use')
         expect(last.content).toHaveLength(2)
       }

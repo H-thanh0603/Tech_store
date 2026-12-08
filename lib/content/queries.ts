@@ -301,7 +301,7 @@ async function loadActiveHomepageSections(
       continue
     }
 
-    resolved.push({ ...section, collection: available[0], collections: available })
+    resolved.push({ ...section, collection: available[0] ?? null, collections: available })
   }
 
   return resolved

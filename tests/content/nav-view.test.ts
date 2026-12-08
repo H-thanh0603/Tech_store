@@ -34,8 +34,8 @@ describe('buildHeaderNav', () => {
     )
 
     expect(view.entries).toHaveLength(1)
-    expect(view.entries[0].panel).toBeNull()
-    expect(view.entries[0].href).toBe('/track-order')
+    expect(view.entries[0]?.panel).toBeNull()
+    expect(view.entries[0]?.href).toBe('/track-order')
   })
 
   it('builds a panel with groups, brands, needs and price bands', () => {
@@ -55,11 +55,11 @@ describe('buildHeaderNav', () => {
       brands,
     )
 
-    const panel = view.entries[0].panel
+    const panel = view.entries[0]?.panel
     expect(panel).not.toBeNull()
     // First group is always the "all" shortcut, then the CMS children.
-    expect(panel?.groups[0].links[0].href).toBe('/products?category=laptop')
-    expect(panel?.groups[1].links.map((link) => link.label)).toEqual(['Học tập'])
+    expect(panel?.groups[0]?.links[0]?.href).toBe('/products?category=laptop')
+    expect(panel?.groups[1]?.links.map((link) => link.label)).toEqual(['Học tập'])
     expect(panel?.brands.map((link) => link.href)).toEqual([
       '/products?brand=apple',
       '/products?brand=samsung',
@@ -81,13 +81,14 @@ describe('buildHeaderNav', () => {
       ],
       brands,
     )
-    const panel = view.entries[0].panel!
+    const panel = view.entries[0]?.panel
+    expect(panel).not.toBeNull()
 
-    expect(panel.needs[0].href).toContain('category=dien-thoai')
-    expect(panel.needs[0].href).toContain('useCase=hoc-tap')
-    expect(panel.priceBands[0].href).toBe('/products?category=dien-thoai&maxPrice=5000000')
-    expect(panel.priceBands[4].href).toBe('/products?category=dien-thoai&minPrice=30000000')
-    expect(panel.brands[0].href).not.toContain('category=')
+    expect(panel?.needs[0]?.href).toContain('category=dien-thoai')
+    expect(panel?.needs[0]?.href).toContain('useCase=hoc-tap')
+    expect(panel?.priceBands[0]?.href).toBe('/products?category=dien-thoai&maxPrice=5000000')
+    expect(panel?.priceBands[4]?.href).toBe('/products?category=dien-thoai&minPrice=30000000')
+    expect(panel?.brands[0]?.href).not.toContain('category=')
   })
 
   it('promotes a third level into its own titled column', () => {
@@ -112,7 +113,7 @@ describe('buildHeaderNav', () => {
       brands,
     )
 
-    const titles = view.entries[0].panel!.groups.map((group) => group.title)
+    const titles = (view.entries[0]?.panel?.groups ?? []).map((group) => group.title)
     expect(titles).toContain('Màn hình')
   })
 
@@ -129,7 +130,7 @@ describe('buildHeaderNav', () => {
       brands,
     )
 
-    const groups = view.entries[0].panel!.groups
+    const groups = view.entries[0]?.panel?.groups ?? []
     expect(groups.every((group) => group.links.every((link) => Boolean(link.href)))).toBe(true)
     expect(groups.flatMap((group) => group.links.map((l) => l.label))).not.toContain('Không có link')
   })
@@ -151,7 +152,7 @@ describe('buildHeaderNav', () => {
       brands,
     )
 
-    const hrefs = view.entries[0].panel!.groups.flatMap((group) =>
+    const hrefs = (view.entries[0]?.panel?.groups ?? []).flatMap((group) =>
       group.links.map((link) => link.href),
     )
     expect(new Set(hrefs).size).toBe(hrefs.length)
@@ -173,7 +174,7 @@ describe('buildHeaderNav', () => {
       many,
     )
 
-    expect(view.entries[0].panel!.brands).toHaveLength(8)
+    expect(view.entries[0]?.panel?.brands).toHaveLength(8)
   })
 
   it('exposes quick links for the menu surface', () => {

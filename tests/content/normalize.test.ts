@@ -170,7 +170,7 @@ describe('buildNavigationTree', () => {
       navRow({ id: 'child-a', parent_id: 'root', sort_order: 10 }),
     ])
     expect(tree).toHaveLength(1)
-    expect(tree[0].children.map((node) => node.id)).toEqual(['child-a', 'child-b'])
+    expect(tree[0]?.children.map((node) => node.id)).toEqual(['child-a', 'child-b'])
   })
 
   it('drops orphans instead of promoting them to top level', () => {
@@ -193,8 +193,8 @@ describe('buildNavigationTree', () => {
       navRow({ id: 'l3', parent_id: 'l2' }),
       navRow({ id: 'l4', parent_id: 'l3' }),
     ])
-    expect(tree[0].children[0].children.map((node) => node.id)).toEqual(['l3'])
-    expect(tree[0].children[0].children[0].children).toEqual([])
+    expect(tree[0]?.children[0]?.children.map((node) => node.id)).toEqual(['l3'])
+    expect(tree[0]?.children[0]?.children[0]?.children).toEqual([])
   })
 
   it('terminates on a parent_id cycle instead of recursing forever', () => {
@@ -209,9 +209,9 @@ describe('buildNavigationTree', () => {
     const [node] = buildNavigationTree([
       navRow({ id: 'n1', item_type: 'hologram', metadata: ['nope'], open_in_new_tab: null }),
     ])
-    expect(node.type).toBe('link')
-    expect(node.metadata).toEqual({})
-    expect(node.openInNewTab).toBe(false)
+    expect(node?.type).toBe('link')
+    expect(node?.metadata).toEqual({})
+    expect(node?.openInNewTab).toBe(false)
   })
 })
 

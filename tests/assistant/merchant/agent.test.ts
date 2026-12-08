@@ -37,7 +37,7 @@ function stubClient(
         calls.push({ tool_choice: params.tool_choice, tools: params.tools.map((t) => t.name) })
         const step = script[Math.min(i, script.length - 1)]
         i += 1
-        if (step.tool) {
+        if (step?.tool) {
           return {
             content: [
               { type: 'tool_use', id: `to-${i}`, name: step.tool.name, input: step.tool.input },
@@ -45,7 +45,7 @@ function stubClient(
             stop_reason: 'tool_use',
           }
         }
-        return { content: [{ type: 'text', text: step.text ?? 'Xong.' }], stop_reason: 'end_turn' }
+        return { content: [{ type: 'text', text: step?.text ?? 'Xong.' }], stop_reason: 'end_turn' }
       },
     },
   }
@@ -101,7 +101,7 @@ describe('merchant turn loop', () => {
         client,
       },
     )
-    expect(calls[0].tool_choice).toEqual({ type: 'tool', name: 'get_business_snapshot' })
+    expect(calls[0]?.tool_choice).toEqual({ type: 'tool', name: 'get_business_snapshot' })
     expect(result.suggestions).toEqual(['Xem tồn kho'])
     expect(result.staged).toHaveLength(0)
   })
@@ -134,11 +134,11 @@ describe('merchant turn loop', () => {
       [{ role: 'user', content: 'Doanh thu tuần này thế nào?' }],
       { client },
     )
-    expect(calls[0].tool_choice).toEqual({ type: 'tool', name: 'get_business_snapshot' })
-    expect(calls[0].tools).toContain('get_business_snapshot')
-    expect(calls[0].tools).toContain('present_suggestions')
-    expect(calls[0].tools).not.toContain('stage_price_change')
-    expect(calls[0].tools).not.toContain('draft_campaign_brief')
+    expect(calls[0]?.tool_choice).toEqual({ type: 'tool', name: 'get_business_snapshot' })
+    expect(calls[0]?.tools).toContain('get_business_snapshot')
+    expect(calls[0]?.tools).toContain('present_suggestions')
+    expect(calls[0]?.tools).not.toContain('stage_price_change')
+    expect(calls[0]?.tools).not.toContain('draft_campaign_brief')
     expect(result.toolFilter?.source).toBe('keyword')
     expect(result.toolFilter!.sent).toBeLessThan(result.toolFilter!.full)
   })

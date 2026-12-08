@@ -53,7 +53,6 @@ export default defineConfig([
   },
   {
     files: ['app/**/*.{ts,tsx}', 'lib/**/*.{ts,tsx}'],
-    ignores: ['lib/admin/product-actions.ts', 'lib/admin/queries.ts'],
     rules: {
       // Enforce subdomain barrels instead of deprecated top-level admin shims.
       'no-restricted-imports': [

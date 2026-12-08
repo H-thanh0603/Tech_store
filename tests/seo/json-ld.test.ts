@@ -56,12 +56,14 @@ describe('JSON-LD builders', () => {
 
   it('emits per-variant offers with seller and condition', () => {
     process.env.NEXT_PUBLIC_SITE_URL = 'https://example.com'
+    const baseVariant = product.variants[0]
+    if (!baseVariant) throw new Error('expected base variant')
     const two = {
       ...product,
       variants: [
         ...product.variants,
         {
-          ...product.variants[0],
+          ...baseVariant,
           id: 'v2',
           sku: 'MBA-M3-16',
           regularPrice: 35_000_000,
@@ -82,8 +84,8 @@ describe('JSON-LD builders', () => {
     }
     expect(offers['@type']).toBe('AggregateOffer')
     expect(offers.offers).toHaveLength(2)
-    expect(offers.offers[0].itemCondition).toBe('https://schema.org/NewCondition')
-    expect(offers.offers[0].seller.name).toBe('TechStore')
+    expect(offers.offers[0]?.itemCondition).toBe('https://schema.org/NewCondition')
+    expect(offers.offers[0]?.seller.name).toBe('TechStore')
   })
 
   it('adds aggregateRating only when reviews exist', () => {

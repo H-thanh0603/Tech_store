@@ -231,7 +231,7 @@ describe('jev decision layer', () => {
       ],
       fetchFn as unknown as typeof fetch,
     )
-    expect(Object.keys(bodies[0].questions)).toEqual(['rel_0', 'rel_1', 'rel_2'])
+    expect(Object.keys(bodies[0]?.questions ?? {})).toEqual(['rel_0', 'rel_1', 'rel_2'])
     expect(out).toEqual([1, 2, 0])
   })
 

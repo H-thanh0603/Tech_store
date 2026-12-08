@@ -24,6 +24,6 @@ describe('telecom vertical', () => {
     expect(matrix.cheapest).toBe('Lite')
     const lite = matrix.plans.find((p) => p.name === 'Lite')
     expect(lite?.allInMonthly).toBe(99000 + 20000)
-    expect(matrix.disclosure.fees[0].regulated).toBe(true)
+    expect(matrix.disclosure.fees[0]?.regulated).toBe(true)
   })
 })

@@ -45,6 +45,7 @@ jobs:
         continue-on-error: true
         run: npm audit --audit-level=high
       - run: npm run lint
+      - run: npm run deadcode:check
       - run: npm run type-check
       - run: npm test -- --run
       - run: npm run test:integration

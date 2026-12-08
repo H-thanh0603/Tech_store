@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "e2e/admin.setup.ts",
+    "k6/*.js",
+    "scripts/**/*.mjs",
+    "lib/admin/auth/index.ts",
+    "lib/admin/content/index.ts",
+    "lib/admin/dashboard/index.ts",
+    "lib/admin/shared/index.ts",
+    "lib/supabase/browser.ts",
+    "components/admin/ui/currency-input.tsx",
+    "components/admin/ui/module-placeholder.tsx",
+    "components/admin/ui/number-input.tsx",
+    "components/admin/ui/search-input.tsx"
+  ],
+  "ignore": [
+    "scripts/*.d.mts"
+  ],
+  "ignoreDependencies": [
+    "@lhci/cli",
+    "fast-check",
+    "k6"
+  ]
+}

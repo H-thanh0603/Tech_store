@@ -78,14 +78,18 @@ export function parseCsv(input: string): ParseCsvResult {
 }
 
 export function rowsToObjects<T extends Record<string, string>>(rows: string[][]): T[] {
-  if (rows.length === 0) return []
-  const header = rows[0].map((c) => c.trim())
+  const firstRow = rows[0]
+  if (!firstRow) return []
+  const header = firstRow.map((c) => c.trim())
   const objects: T[] = []
   for (let r = 1; r < rows.length; r += 1) {
     const row = rows[r]
+    if (!row) continue
     const obj: Record<string, string> = {}
     for (let c = 0; c < header.length; c += 1) {
-      obj[header[c]] = (row[c] ?? '').trim()
+      const key = header[c]
+      if (key === undefined) continue
+      obj[key] = (row[c] ?? '').trim()
     }
     objects.push(obj as T)
   }

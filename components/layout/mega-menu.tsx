@@ -89,7 +89,7 @@ export function MegaMenuBar({ entries, quickLinks }: MegaMenuBarProps) {
       return
     }
     const next = entries[(index + direction + entries.length) % entries.length]
-    triggerRefs.current.get(next.id)?.focus()
+    if (next) triggerRefs.current.get(next.id)?.focus()
   }
 
   const active = entries.find((entry) => entry.id === openId) ?? null

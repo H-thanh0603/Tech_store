@@ -77,7 +77,7 @@ describe('updateMemoryWithModel', () => {
     const client: MemoryModelClient = {
       messages: {
         create: async (params) => {
-          seen.push(params.messages[0].content)
+          seen.push(params.messages[0]?.content ?? '')
           return { content: [{ type: 'text', text: 'not json' }] }
         },
       },

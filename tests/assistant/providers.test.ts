@@ -74,7 +74,7 @@ describe('assistant providers', () => {
     }
     expect(req.messages[0]).toEqual({ role: 'system', content: 'Bạn là trợ lý.' })
     expect(req.messages[1]).toEqual({ role: 'user', content: 'tìm laptop' })
-    expect(req.tools[0].function.name).toBe('search_products')
+    expect(req.tools[0]?.function.name).toBe('search_products')
     expect(req.tool_choice).toBe('auto')
   })
 
@@ -103,7 +103,7 @@ describe('assistant providers', () => {
         },
       ],
     }) as { messages: { role: string; tool_calls?: { id: string }[]; tool_call_id?: string }[] }
-    expect(req.messages[2].tool_calls?.[0].id).toBe('to-1')
+    expect(req.messages[2]?.tool_calls?.[0]?.id).toBe('to-1')
     expect(req.messages[3]).toMatchObject({ role: 'tool', tool_call_id: 'to-1' })
   })
 

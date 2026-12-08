@@ -373,9 +373,9 @@ export function extractGlmToolCalls(text: string): { text: string; calls: GlmTex
       const argRe = /<arg_key>([\s\S]*?)<\/arg_key>\s*<arg_value>([\s\S]*?)<\/arg_value>/g
       let m: RegExpExecArray | null
       while ((m = argRe.exec(argsBody)) !== null) {
-        const key = m[1].trim()
+        const key = (m[1] ?? '').trim()
         if (!key) continue
-        const value = coerceArgValue(m[2])
+        const value = coerceArgValue(m[2] ?? '')
         if (key in input) {
           const prev = input[key]
           input[key] = Array.isArray(prev) ? [...prev, value] : [prev, value]
@@ -426,7 +426,7 @@ function retryDelayMs(res: Response, attempt: number): number {
     const date = Date.parse(raw)
     if (Number.isFinite(date)) return Math.min(Math.max(date - Date.now(), 0), 30_000)
   }
-  return RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)]
+  return RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)] ?? 1000
 }
 
 export async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Promise<Response> {
@@ -445,7 +445,7 @@ export async function fetchWithRetry(url: string, init: RequestInit, attempts = 
       lastError = error
       if (attempt === attempts - 1) throw error
     }
-    await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)])
+    await sleep(RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)] ?? 1000)
   }
   throw lastError instanceof Error ? lastError : new Error('DeepSeek request failed')
 }

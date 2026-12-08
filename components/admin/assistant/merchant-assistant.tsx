@@ -119,18 +119,16 @@ export function MerchantAssistant() {
     // Real-time Agent Activity UI: checklist steps stream in as tools fire.
     const onActivity = (call: AgentCall) => {
       setEntries((prev) => {
-        if (prev.length === 0) return prev
         const last = prev[prev.length - 1]
-        if (last.role !== 'assistant') return prev
+        if (!last || last.role !== 'assistant') return prev
         return [...prev.slice(0, -1), { ...last, activity: [...(last.activity ?? []), call] }]
       })
     }
     const appendDelta = (delta: string) => {
       streamedChars += delta.length
       setEntries((prev) => {
-        if (prev.length === 0) return prev
         const last = prev[prev.length - 1]
-        if (last.role !== 'assistant') return prev
+        if (!last || last.role !== 'assistant') return prev
         return [...prev.slice(0, -1), { ...last, content: last.content + delta }]
       })
     }
@@ -145,9 +143,8 @@ export function MerchantAssistant() {
         data = await postChat(payload, appendDelta, onActivity)
       }
       setEntries((prev) => {
-        if (prev.length === 0) return prev
         const last = prev[prev.length - 1]
-        if (last.role !== 'assistant') return prev
+        if (!last || last.role !== 'assistant') return prev
         return [
           ...prev.slice(0, -1),
           {
