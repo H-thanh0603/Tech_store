@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -5,7 +8,9 @@ import {
   canMarkPaymentPaid,
   canTransitionOrderStatus,
   isTerminalOrderStatus,
+  ORDER_STATUS_TRANSITIONS,
 } from '@/lib/admin/status-rules'
+import type { OrderStatus } from '@/lib/commerce/types'
 
 describe('admin order status rules', () => {
   it('allows the expected pending transitions', () => {
@@ -24,12 +29,45 @@ describe('admin order status rules', () => {
     expect(isTerminalOrderStatus('returned')).toBe(true)
     expect(allowedNextOrderStatuses('shipping')).toEqual(['completed'])
     expect(allowedNextOrderStatuses('completed')).toEqual([])
-    expect(allowedNextOrderStatuses('return_requested')).toEqual(['returned'])
+    expect(allowedNextOrderStatuses('return_requested')).toEqual([])
   })
 
-  it('only allows paid from pending payment', () => {
+  it('only allows paid from pending payment on non-terminal orders', () => {
     expect(canMarkPaymentPaid('pending')).toBe(true)
+    expect(canMarkPaymentPaid('pending', 'awaiting_payment')).toBe(true)
+    expect(canMarkPaymentPaid('pending', 'cancelled')).toBe(false)
+    expect(canMarkPaymentPaid('pending', 'expired')).toBe(false)
+    expect(canMarkPaymentPaid('pending', 'returned')).toBe(false)
     expect(canMarkPaymentPaid('paid')).toBe(false)
     expect(canMarkPaymentPaid('expired')).toBe(false)
+  })
+
+  it('stays in exact lockstep with latest SQL admin_update_order transition table', () => {
+    const dir = 'supabase/migrations'
+    const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
+    let latestBody = ''
+    const fnRe = /create\s+or\s+replace\s+function\s+admin_update_order\s*\([\s\S]*?\$\$([\s\S]*?)\$\$;/gi
+    for (const file of files) {
+      const sql = readFileSync(join(dir, file), 'utf8')
+      for (const m of sql.matchAll(fnRe)) {
+        latestBody = m[1]
+      }
+    }
+    expect(latestBody.length).toBeGreaterThan(0)
+
+    const caseBlock = latestBody.match(/v_allowed\s*:=\s*case\s+v_from([\s\S]*?)end;/i)?.[1] ?? ''
+    expect(caseBlock.length).toBeGreaterThan(0)
+
+    const sqlTransitions = new Map<string, string[]>()
+    for (const m of caseBlock.matchAll(/when\s+'([a-z_]+)'\s+then\s+v_to\s+in\s*\(([^)]+)\)/gi)) {
+      const targets = [...m[2].matchAll(/'([a-z_]+)'/g)].map((t) => t[1]).sort()
+      sqlTransitions.set(m[1], targets)
+    }
+
+    for (const status of Object.keys(ORDER_STATUS_TRANSITIONS) as OrderStatus[]) {
+      const tsTargets = [...ORDER_STATUS_TRANSITIONS[status]].sort()
+      const dbTargets = sqlTransitions.get(status) ?? []
+      expect(tsTargets, `TS vs SQL transition mismatch for ${status}`).toEqual(dbTargets)
+    }
   })
 })
