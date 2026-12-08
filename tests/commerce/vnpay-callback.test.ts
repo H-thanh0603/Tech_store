@@ -101,6 +101,16 @@ describe('handleVnpayCallback', () => {
     expect(result.ipnResponseCode).toBe('02')
   })
 
+  it('audits and halts retries (02) when a late payment arrives after stock sold out', async () => {
+    rpc.mockResolvedValueOnce({ data: { code: 'OUT_OF_STOCK' }, error: null })
+
+    const result = await handleVnpayCallback(successfulParams)
+
+    expect(result.ok).toBe(false)
+    expect(result.ipnResponseCode).toBe('02')
+    expect(auditInsert).toHaveBeenCalledOnce()
+  })
+
   it('fails closed with 99 on unknown database codes', async () => {
     // Unknown future codes must never settle the order.
     rpc.mockResolvedValueOnce({ data: { code: 'SOMETHING_NEW' }, error: null })
