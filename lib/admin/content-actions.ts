@@ -18,14 +18,6 @@ function fail(code: string, fieldErrors?: Record<string, string[] | undefined>):
   return { ok: false, code, message: adminUserMessage(code), fieldErrors }
 }
 
-// Kept for reference; upserts now capture actor directly for audit
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function gate(): Promise<AdminActionState | null> {
-  try { await requireAdminSession('content'); return null } catch (error) {
-    return fail(error instanceof Error && error.message === 'FORBIDDEN' ? 'FORBIDDEN' : 'UNAUTHORIZED')
-  }
-}
-
 function refreshContent() {
   revalidatePath('/admin/content')
   revalidatePath('/', 'layout')

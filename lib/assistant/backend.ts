@@ -377,7 +377,7 @@ export async function compareProducts(
     rows,
     unknownIdentifiers,
     summary: {
-      cheapest: byPrice.length > 0 ? { slug: byPrice[0].slug, min_price: byPrice[0].min_price } : null,
+      cheapest: byPrice[0] ? { slug: byPrice[0].slug, min_price: byPrice[0].min_price } : null,
       inStock: rows.filter((r) => r.in_stock).map((r) => r.slug),
     },
   }

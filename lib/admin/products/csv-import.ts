@@ -75,7 +75,7 @@ export async function importProductsCsv(input: string): Promise<ProductImportSum
     return { total: 0, inserted: 0, updated: 0, variantsUpserted: 0, rejected: [], durationMs: Date.now() - start }
   }
 
-  const header = rows[0].map((c) => c.trim().toLowerCase())
+  const header = (rows[0] ?? []).map((c) => c.trim().toLowerCase())
   const missing = REQUIRED_COLUMNS.filter((c) => !header.includes(c))
   if (missing.length > 0) {
     return {
@@ -116,7 +116,7 @@ export async function importProductsCsv(input: string): Promise<ProductImportSum
       const firstIssue = parsed.error.issues[0]
       rejected.push({
         row: idx + 2,
-        reason: `${firstIssue.path.join('.') || 'row'}: ${firstIssue.message}`,
+        reason: firstIssue ? `${firstIssue.path.join('.') || 'row'}: ${firstIssue.message}` : 'row: invalid',
       })
       return
     }
@@ -196,9 +196,12 @@ export async function importProductsCsv(input: string): Promise<ProductImportSum
       continue
     }
     for (let j = 0; j < batch.length; j += 1) {
-      if (existingSlugs.has(batch[j].slug)) updated += 1
+      const item = batch[j]
+      const rawRow = validated[i + j]
+      if (!item || !rawRow) continue
+      if (existingSlugs.has(item.slug)) updated += 1
       else inserted += 1
-      if (validated[i + j].is_published) pendingPublish.push(batch[j].slug)
+      if (rawRow.is_published) pendingPublish.push(item.slug)
     }
   }
 

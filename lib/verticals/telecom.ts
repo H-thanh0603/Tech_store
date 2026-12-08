@@ -58,7 +58,7 @@ export function buildPlanMatrix(plans: TelecomPlan[], regulatedFeePerLine: numbe
   const byTotal = [...rows].sort((a, b) => a.allInMonthly - b.allInMonthly)
   return {
     plans: rows,
-    cheapest: byTotal.length > 0 ? byTotal[0].name : null,
+    cheapest: byTotal[0] ? byTotal[0].name : null,
     disclosure: disclosureStatement([
       { label: 'Phí quản lý thuê bao', amount: perLine * lineCount, regulated: true },
     ]),

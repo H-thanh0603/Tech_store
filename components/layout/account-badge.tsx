@@ -26,7 +26,7 @@ export function AccountBadge() {
         if (!data.user) return // keep default "Đăng nhập"
         setLabel(
           data.user.fullName ||
-            (data.user.email ? data.user.email.split('@')[0] : null),
+            (data.user.email ? (data.user.email.split('@')[0] ?? null) : null),
         )
       })
       .catch(() => {})

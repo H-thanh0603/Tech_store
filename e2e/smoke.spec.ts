@@ -175,7 +175,7 @@ test.describe.serial('guest checkout journey', () => {
 
     const orderCode = new URL(page.url()).pathname.split('/')[2]
     await page.goto('/track-order')
-    await page.getByLabel('Mã đơn hàng').fill(orderCode)
+    await page.getByLabel('Mã đơn hàng').fill(orderCode ?? '')
     await page.getByLabel('Số điện thoại').fill('0901234567')
     await page.getByRole('button', { name: 'Tra cứu đơn hàng' }).click()
     await expect(page).toHaveURL(new RegExp(`/orders/${orderCode}$`))

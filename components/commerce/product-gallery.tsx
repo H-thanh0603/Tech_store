@@ -71,6 +71,7 @@ export function ProductGallery({ images, productName }: ProductGalleryProps) {
   }
 
   const active = images[Math.min(activeIndex, images.length - 1)]
+  if (!active) return null
 
   return (
     <div className="flex flex-col gap-3">

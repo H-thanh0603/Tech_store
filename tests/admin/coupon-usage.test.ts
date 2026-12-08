@@ -35,14 +35,14 @@ describe('listAdminCoupons (RPC usage aggregate)', () => {
     mockOk({ c1: 7 })
     const rows = await listAdminCoupons()
     expect(rows).toHaveLength(1)
-    expect(rows[0].usedCount).toBe(7)
+    expect(rows[0]?.usedCount).toBe(7)
     expect(rpc).toHaveBeenCalledWith('admin_coupon_usage')
   })
 
   it('defaults missing coupons to zero', async () => {
     mockOk({})
     const rows = await listAdminCoupons()
-    expect(rows[0].usedCount).toBe(0)
+    expect(rows[0]?.usedCount).toBe(0)
   })
 
   it('getAdminCoupon finds by id', async () => {

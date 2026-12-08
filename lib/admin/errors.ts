@@ -27,5 +27,5 @@ const MESSAGES: Record<string, string> = {
 }
 
 export function adminUserMessage(code: string): string {
-  return MESSAGES[code] ?? MESSAGES.INTERNAL_ERROR
+  return MESSAGES[code] ?? MESSAGES.INTERNAL_ERROR ?? 'Đã xảy ra lỗi. Vui lòng thử lại.'
 }
