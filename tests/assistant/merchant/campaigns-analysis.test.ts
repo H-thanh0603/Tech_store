@@ -40,7 +40,15 @@ vi.mock('@/lib/admin/supabase', () => ({
             eq: () => ({ order: () => ({ limit: async () => ({ data: [briefRow], error: null }) }) }),
             order: () => ({ limit: async () => ({ data: [briefRow], error: null }) }),
           }),
-          update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }),
+          update: () => ({
+            eq: () => ({
+              eq: () => ({
+                select: () => ({
+                  maybeSingle: async () => ({ data: { id: 'brief-1' }, error: null }),
+                }),
+              }),
+            }),
+          }),
         }
       }
       if (table === 'merchant_digests') {

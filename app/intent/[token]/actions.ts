@@ -44,10 +44,19 @@ export async function approveIntent(token: string): Promise<void> {
     )
   }
 
-  await supabase
+  const nowIso = new Date().toISOString()
+  const { data: claimed, error: claimError } = await supabase
     .from('agent_order_intents')
-    .update({ status: 'converted', decided_at: new Date().toISOString() })
+    .update({ status: 'converted', decided_at: nowIso })
     .eq('id', intent.id)
+    .eq('status', 'pending')
+    .gt('expires_at', nowIso)
+    .select('id')
+    .maybeSingle()
+  if (claimError || !claimed) {
+    redirect(`/intent/${token}?error=${encodeURIComponent('Intent đã được xử lý hoặc đã hết hạn.')}`)
+  }
+
   await supabase.from('admin_audit_logs').insert({
     action: 'agent_intent_converted',
     entity_type: 'agent_order_intent',
@@ -72,17 +81,22 @@ export async function declineIntent(token: string): Promise<void> {
   const intent = await getIntentByToken(token)
   if (intent && intent.status === 'pending') {
     const supabase = getSupabaseAdminClient()
-    await supabase
+    const { data: declined } = await supabase
       .from('agent_order_intents')
       .update({ status: 'declined', decided_at: new Date().toISOString() })
       .eq('id', intent.id)
-    await supabase.from('admin_audit_logs').insert({
-      action: 'agent_intent_declined',
-      entity_type: 'agent_order_intent',
-      entity_id: intent.id,
-      payload: { agent: intent.agentName },
-      actor_label: 'human-approval',
-    })
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle()
+    if (declined) {
+      await supabase.from('admin_audit_logs').insert({
+        action: 'agent_intent_declined',
+        entity_type: 'agent_order_intent',
+        entity_id: intent.id,
+        payload: { agent: intent.agentName },
+        actor_label: 'human-approval',
+      })
+    }
   }
   revalidatePath(`/intent/${token}`)
 }
