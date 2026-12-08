@@ -14,7 +14,7 @@ export const FENCE_NOTICE =
 
 const MAX_FENCED_CHARS = 6000
 
-function sanitizeText(value: string, maxChars = 6000): string {
+export function sanitizeText(value: string, maxChars = 6000): string {
   return (
     value
       // strip HTML + exfil vectors: markdown links/images, javascript:/data: URIs,

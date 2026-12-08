@@ -14,7 +14,7 @@ import {
   upsertImage,
   upsertSpec,
   upsertVariant,
-} from '@/lib/admin/product-actions'
+} from '@/lib/admin/products'
 import { uploadProductImage } from '@/lib/admin/image-upload-actions'
 import type {
   AdminImageRow,

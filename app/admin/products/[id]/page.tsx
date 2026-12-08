@@ -11,7 +11,7 @@ import {
 } from '@/components/admin/product-forms'
 import { PermissionDeniedState } from '@/components/admin/ui/permission-denied-state'
 import { isForbidden, requireAdminModule } from '@/lib/admin/require-admin'
-import { getAdminProduct, listBrands, listCategories } from '@/lib/admin/queries'
+import { getAdminProduct, listBrands, listCategories } from '@/lib/admin/catalog'
 
 export default async function AdminProductDetailPage({
   params,

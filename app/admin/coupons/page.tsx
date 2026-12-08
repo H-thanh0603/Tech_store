@@ -2,7 +2,7 @@ import { CouponManager } from '@/components/admin/coupon-manager'
 import { ErrorState } from '@/components/admin/ui/error-state'
 import { PageHeader } from '@/components/admin/ui/page-header'
 import { PermissionDeniedState } from '@/components/admin/ui/permission-denied-state'
-import { listAdminCoupons } from '@/lib/admin/queries'
+import { listAdminCoupons } from '@/lib/admin/coupons'
 import { isForbidden, requireAdminModule } from '@/lib/admin/require-admin'
 
 export default async function AdminCouponsPage() {

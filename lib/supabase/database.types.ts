@@ -1399,11 +1399,6 @@ isOneToOne: false
 "customer_upsert_profile":
 { Args: { "p_profile": Json }; Returns: Json
                            },
-"find_laptop_candidates":
-{ Args: { "p_budget": number,"p_use_case": string }; Returns: {
-              "attributes": Json,"image_alt": string,"image_url": string,"name": string,"price": number,"sku": string,"slug": string,"variant_id": string
-            }[]
-                           },
 "find_laptop_offers":
 { Args: { "p_budget": number,"p_use_case": string }; Returns: {
               "image_alt": string,"image_url": string,"name": string,"price": number,"sku": string,"slug": string,"variant_id": string

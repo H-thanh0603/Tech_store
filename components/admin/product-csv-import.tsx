@@ -3,8 +3,8 @@
 import { useState, useTransition } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { importProductsCsv } from '@/lib/admin/product-actions'
-import type { ProductImportSummary } from '@/lib/admin/product-actions'
+import { importProductsCsv } from '@/lib/admin/products'
+import type { ProductImportSummary } from '@/lib/admin/products'
 
 const SAMPLE = `slug,name,category_slug,brand_slug,description,is_published,is_featured,is_archived,variant_sku,variant_attributes,variant_regular_price,variant_sale_price,variant_stock
 iphone-15-pro-256gb,iPhone 15 Pro 256GB,phone,apple,Pro 2024 flagship,true,true,false,IP15P-256,"{""ram"": ""8GB"", ""storage"": ""256GB""}",28990000,25990000,15

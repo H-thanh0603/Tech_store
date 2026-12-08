@@ -4,7 +4,7 @@ import { CreateProductForm } from '@/components/admin/product-forms'
 import { PageHeader } from '@/components/admin/ui/page-header'
 import { PermissionDeniedState } from '@/components/admin/ui/permission-denied-state'
 import { isForbidden, requireAdminModule } from '@/lib/admin/require-admin'
-import { listBrands, listCategories } from '@/lib/admin/queries'
+import { listBrands, listCategories } from '@/lib/admin/catalog'
 
 export default async function AdminNewProductPage() {
   const access = await requireAdminModule('products')
