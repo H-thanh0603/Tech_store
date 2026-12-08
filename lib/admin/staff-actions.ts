@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { requireAdminPermission, type AdminSession } from '@/lib/admin/auth'
 import { adminUserMessage } from '@/lib/admin/errors'
 import { getSupabaseAdminClient } from '@/lib/admin/supabase'
+import { getServerEnv } from '@/lib/env/server'
 import type { AdminActionState } from '@/lib/admin/types'
 import { staffInviteSchema, staffTargetSchema, staffUpdateSchema } from '@/lib/admin/validation'
 
@@ -74,7 +75,7 @@ export async function inviteStaffAccount(
 
   let user = existing.user
   if (!user) {
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
+    const siteUrl = getServerEnv().NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '')
     const { data, error } = await db.auth.admin.inviteUserByEmail(parsed.data.email, {
       data: { display_name: parsed.data.displayName },
       redirectTo: siteUrl ? `${siteUrl}/auth/callback?next=/admin/login` : undefined,

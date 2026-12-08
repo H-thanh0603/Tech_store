@@ -1,3 +1,5 @@
+import { getServerEnv } from '@/lib/env/server'
+
 export interface VietQrInput {
   bankId: string
   accountNo: string
@@ -45,9 +47,10 @@ export function getVietQrText(input: VietQrInput): VietQrTextFallback {
 }
 
 export function getVietQrConfig(): Pick<VietQrInput, 'bankId' | 'accountNo' | 'accountName'> {
-  const bankId = process.env.VIETQR_BANK_ID
-  const accountNo = process.env.VIETQR_ACCOUNT_NO
-  const accountName = process.env.VIETQR_ACCOUNT_NAME
+  const env = getServerEnv()
+  const bankId = env.VIETQR_BANK_ID
+  const accountNo = env.VIETQR_ACCOUNT_NO
+  const accountName = env.VIETQR_ACCOUNT_NAME
   if (!bankId || !accountNo || !accountName) {
     throw new Error('VietQR configuration is missing')
   }

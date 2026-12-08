@@ -2,6 +2,7 @@ import 'server-only'
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
+import { requireServerEnv } from '@/lib/env/server'
 import type { Database } from '@/lib/supabase/database.types'
 
 // Server-only privileged client for storefront server actions / route
@@ -13,21 +14,13 @@ import type { Database } from '@/lib/supabase/database.types'
 // lib/catalog, lib/content and UI code from importing @/lib/admin/*.
 // Staff guards and admin CRUD stay in @/lib/admin/supabase.
 
-function requireEnv(name: string): string {
-  const value = process.env[name]
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`)
-  }
-  return value
-}
-
 let serviceRoleClient: SupabaseClient<Database> | null = null
 
 export function getSupabaseServiceRoleClient(): SupabaseClient<Database> {
   if (serviceRoleClient) return serviceRoleClient
 
-  const url = requireEnv('NEXT_PUBLIC_SUPABASE_URL')
-  const serviceRoleKey = requireEnv('SUPABASE_SERVICE_ROLE_KEY')
+  const url = requireServerEnv('NEXT_PUBLIC_SUPABASE_URL')
+  const serviceRoleKey = requireServerEnv('SUPABASE_SERVICE_ROLE_KEY')
 
   serviceRoleClient = createClient<Database>(url, serviceRoleKey, {
     auth: {

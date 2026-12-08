@@ -15,7 +15,13 @@ export interface VnpayCallbackResult {
 export async function handleVnpayCallback(
   searchParams: Record<string, string>,
 ): Promise<VnpayCallbackResult> {
-  const config = getVnpayConfig()
+  let config: ReturnType<typeof getVnpayConfig>
+  try {
+    config = getVnpayConfig()
+  } catch (error) {
+    console.error('[vnpay] invalid gateway configuration', error instanceof Error ? error.message : 'unknown')
+    return { ok: false, orderCode: null, message: 'Cấu hình VNPay không hợp lệ.', ipnResponseCode: '99' }
+  }
   if (!config) {
     return { ok: false, orderCode: null, message: 'VNPay chưa được cấu hình.', ipnResponseCode: '99' }
   }

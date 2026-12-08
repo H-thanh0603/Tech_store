@@ -71,16 +71,10 @@ export async function upsertCoupon(
   })
   if (!parsed.success) return fail('VALIDATION_ERROR', parsed.error.flatten().fieldErrors)
 
-  const maxDiscount =
-    parsed.data.maximumDiscount === '' || parsed.data.maximumDiscount === undefined
-      ? null
-      : Number(parsed.data.maximumDiscount)
-  const usageLimit =
-    parsed.data.usageLimit === '' || parsed.data.usageLimit === undefined
-      ? null
-      : Number(parsed.data.usageLimit)
-  const startsAt = parsed.data.startsAt ? new Date(parsed.data.startsAt).toISOString() : null
-  const endsAt = parsed.data.endsAt ? new Date(parsed.data.endsAt).toISOString() : null
+  const maxDiscount = parsed.data.maximumDiscount ?? null
+  const usageLimit = parsed.data.usageLimit ?? null
+  const startsAt = parsed.data.startsAt ?? null
+  const endsAt = parsed.data.endsAt ?? null
 
   const payload = {
     code: parsed.data.code,

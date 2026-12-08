@@ -2,8 +2,10 @@ import { timingSafeEqual } from 'node:crypto'
 
 import * as Sentry from '@sentry/nextjs'
 
+import { getServerEnv } from '@/lib/env/server'
+
 export function isCronAuthorized(request: Request): boolean {
-  const expected = process.env.CRON_SECRET
+  const expected = getServerEnv().CRON_SECRET
   if (!expected) return false
   const received = request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
   const a = Buffer.from(expected)
